@@ -19,7 +19,7 @@ from app.repositories.idea_repository import IdeaRepository
 from app.repositories.manager_approval_repository import ManagerApprovalRepository
 from app.schemas.auth import CurrentUser
 from app.schemas.idea import IdeaAssignRequest, IdeaCreate, IdeaL2ReviewUpdate, IdeaResponse, IdeaListItem, IdeaReviewUpdate, IdeaStats
-from app.services.notification_service import notify_assigned_lead, notify_committee_lead_of_approval, notify_manager_of_new_idea, notify_reassign_authority_of_pending_idea
+from app.services.notification_service import notify_assigned_lead, notify_committee_lead_of_approval, notify_manager_of_new_idea, notify_reassign_authority_of_pending_idea, notify_submitter_of_approval, notify_submitter_of_decline
 
 _repo = IdeaRepository()
 _approval_repo = ManagerApprovalRepository()
@@ -271,6 +271,41 @@ async def l2_review_idea(idea_id: str, payload: IdeaL2ReviewUpdate, actor: Curre
         reviewed_by_email=actor.email,
     )
     await group_review.save_with_actor(actor.user_id)
+
+    if idea.status == IdeaStatus.APPROVED_L2:
+        approvers: list[dict] = []
+        if manager_approval:
+            approvers.append({"name": manager_approval.reviewed_by_name, "role": "Manager"})
+        approvers.append({"name": actor.name, "role": "Committee lead"})
+        members = list(idea.assigned_members) if idea.assigned_members else []
+        if not members:
+            committee = await CategoryCommittee.find_one(
+                CategoryCommittee.category_name == idea.category
+            )
+            if committee:
+                members = list(committee.committee_members)
+        for m in members:
+            approvers.append({"name": m.name, "role": "Committee member"})
+        asyncio.ensure_future(notify_submitter_of_approval(
+            submitter_email=idea.submitter_email,
+            submitter_name=idea.submitter_name,
+            submission_number=idea.submission_number,
+            category=idea.category,
+            idea_title=idea.idea_title,
+            approvers=approvers,
+        ))
+
+    elif idea.status == IdeaStatus.REJECTED_L2:
+        asyncio.ensure_future(notify_submitter_of_decline(
+            submitter_email=idea.submitter_email,
+            submitter_name=idea.submitter_name,
+            submission_number=idea.submission_number,
+            category=idea.category,
+            idea_title=idea.idea_title,
+            decider_name=actor.name,
+            decider_role="Committee lead",
+            feedback=payload.l2_comment or "",
+        ))
 
     return _to_response(idea)
 
