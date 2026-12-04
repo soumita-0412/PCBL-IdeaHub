@@ -171,32 +171,32 @@ def _committee_lead_html(
 <body style="margin:0;padding:0;background:#eef5f4;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-       style="background:#eef5f4;padding:28px 0;">
+       style="background:#eef5f4;padding:20px 0;">
   <tr>
     <td align="center" style="padding:0 16px;">
 
       <!-- Brand -->
-      <p style="margin:0 0 14px;font-size:14px;font-weight:700;color:#0e6b6b;
+      <p style="margin:0 0 10px;font-size:13px;font-weight:700;color:#0e6b6b;
                 text-align:center;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
         IdeaHub
       </p>
 
       <!-- Card -->
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-             style="max-width:560px;border-radius:16px;">
+             style="max-width:480px;border-radius:14px;">
 
         <!-- a. HERO — top rounded corners on the TD -->
         <tr>
           <td align="center" bgcolor="#0e6b6b"
-              style="background:#0e6b6b;padding:28px 30px 26px;text-align:center;
-                     border-radius:16px 16px 0 0;">
+              style="background:#0e6b6b;padding:20px 24px 18px;text-align:center;
+                     border-radius:14px 14px 0 0;">
 
             <!-- Badge -->
             <table role="presentation" cellpadding="0" cellspacing="0" align="center"
-                   style="margin:0 auto 18px;">
+                   style="margin:0 auto 12px;">
               <tr>
-                <td style="background:#ffffff;color:#0b4a4a;font-size:12px;font-weight:700;
-                           padding:4px 11px;border-radius:999px;white-space:nowrap;
+                <td style="background:#ffffff;color:#0b4a4a;font-size:11px;font-weight:700;
+                           padding:3px 10px;border-radius:999px;white-space:nowrap;
                            font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
                   You&#8217;re the committee lead
                 </td>
@@ -204,13 +204,13 @@ def _committee_lead_html(
             </table>
 
             <!-- Caption -->
-            <p style="margin:0 0 6px;font-size:13px;color:#bfe6e3;
+            <p style="margin:0 0 4px;font-size:12px;color:#bfe6e3;
                       font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
               Idea assigned to you
             </p>
 
             <!-- Submission number -->
-            <p style="margin:0;font-size:40px;font-weight:800;color:#ffffff;
+            <p style="margin:0;font-size:32px;font-weight:800;color:#ffffff;
                       letter-spacing:-0.5px;line-height:1.1;
                       font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
               {_esc(submission_number)}
@@ -228,12 +228,12 @@ def _committee_lead_html(
 
         <!-- c. MESSAGE -->
         <tr>
-          <td bgcolor="#ffffff" style="background:#ffffff;padding:26px 30px 6px;">
-            <p style="margin:0 0 8px;font-size:16px;font-weight:600;color:#10201f;
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:18px 22px 4px;">
+            <p style="margin:0 0 6px;font-size:14px;font-weight:600;color:#10201f;
                       font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
               Hello {_esc(recipient_name)},
             </p>
-            <p style="margin:0;font-size:15px;line-height:1.6;color:#44585a;
+            <p style="margin:0;font-size:13px;line-height:1.55;color:#44585a;
                       font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
               You&#8217;ve been assigned as the committee lead to review the idea below.
             </p>
@@ -242,26 +242,26 @@ def _committee_lead_html(
 
         <!-- d. DETAILS -->
         <tr>
-          <td bgcolor="#ffffff" style="background:#ffffff;padding:22px 30px 0;">
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:14px 22px 0;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
               <tr>
                 <!-- Title -->
-                <td width="50%" style="vertical-align:top;padding:0 12px 16px 0;">
-                  <p style="margin:0 0 4px;font-size:12px;color:#7b8f90;
+                <td width="50%" style="vertical-align:top;padding:0 10px 12px 0;">
+                  <p style="margin:0 0 3px;font-size:11px;color:#7b8f90;
                              font-family:'Segoe UI',Helvetica,Arial,sans-serif;">Title</p>
-                  <p style="margin:0;font-size:16px;font-weight:600;color:#10201f;
+                  <p style="margin:0;font-size:13px;font-weight:600;color:#10201f;
                              font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
                     {title_val}
                   </p>
                 </td>
                 <!-- Category -->
-                <td width="50%" style="vertical-align:top;padding:0 0 16px 12px;">
-                  <p style="margin:0 0 4px;font-size:12px;color:#7b8f90;
+                <td width="50%" style="vertical-align:top;padding:0 0 12px 10px;">
+                  <p style="margin:0 0 3px;font-size:11px;color:#7b8f90;
                              font-family:'Segoe UI',Helvetica,Arial,sans-serif;">Category</p>
                   <table role="presentation" cellpadding="0" cellspacing="0">
                     <tr>
-                      <td style="background:#dff3f1;color:#0b5555;font-size:13px;
-                                 font-weight:600;padding:3px 11px;border-radius:999px;
+                      <td style="background:#dff3f1;color:#0b5555;font-size:11px;
+                                 font-weight:600;padding:2px 9px;border-radius:999px;
                                  font-family:'Segoe UI',Helvetica,Arial,sans-serif;
                                  white-space:nowrap;">
                         {_esc(category)}
@@ -276,18 +276,18 @@ def _committee_lead_html(
 
         <!-- e. CONTENT BLOCKS -->
         <tr>
-          <td bgcolor="#ffffff" style="background:#ffffff;padding:0 30px;">
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:10px 22px 0;">
 
             <!-- Problem block -->
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-                   style="margin-bottom:12px;">
+                   style="margin-bottom:8px;">
               <tr>
                 <td width="3" bgcolor="#0e6b6b"
                     style="background:#0e6b6b;font-size:0;line-height:0;">&nbsp;</td>
-                <td style="background:#f3faf9;padding:12px 16px;">
-                  <p style="margin:0 0 4px;font-size:12px;color:#7b8f90;
+                <td style="background:#f3faf9;padding:9px 13px;">
+                  <p style="margin:0 0 3px;font-size:11px;color:#7b8f90;
                              font-family:'Segoe UI',Helvetica,Arial,sans-serif;">The problem</p>
-                  <p style="margin:0;font-size:15px;line-height:1.55;color:#10201f;
+                  <p style="margin:0;font-size:13px;line-height:1.5;color:#10201f;
                              font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
                     {_esc(problem)}
                   </p>
@@ -300,10 +300,10 @@ def _committee_lead_html(
               <tr>
                 <td width="3" bgcolor="#f2a33a"
                     style="background:#f2a33a;font-size:0;line-height:0;">&nbsp;</td>
-                <td style="background:#fff9ef;padding:12px 16px;">
-                  <p style="margin:0 0 4px;font-size:12px;color:#7b8f90;
+                <td style="background:#fff9ef;padding:9px 13px;">
+                  <p style="margin:0 0 3px;font-size:11px;color:#7b8f90;
                              font-family:'Segoe UI',Helvetica,Arial,sans-serif;">The idea</p>
-                  <p style="margin:0;font-size:15px;line-height:1.55;color:#10201f;
+                  <p style="margin:0;font-size:13px;line-height:1.5;color:#10201f;
                              font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
                     {_esc(idea_description)}
                   </p>
@@ -316,14 +316,14 @@ def _committee_lead_html(
 
         <!-- f. CTA -->
         <tr>
-          <td bgcolor="#ffffff" style="background:#ffffff;padding:28px 30px 8px;">
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:18px 22px 6px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
               <tr>
                 <td bgcolor="#10201f"
-                    style="background:#10201f;border-radius:10px;text-align:center;">
+                    style="background:#10201f;border-radius:8px;text-align:center;">
                   <a href="{review_url}"
-                     style="display:block;padding:15px 20px;color:#ffffff;
-                            font-size:16px;font-weight:700;text-decoration:none;
+                     style="display:block;padding:12px 16px;color:#ffffff;
+                            font-size:14px;font-weight:700;text-decoration:none;
                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
                     Review idea
                   </a>
@@ -336,9 +336,9 @@ def _committee_lead_html(
         <!-- g. FOOTER — bottom rounded corners on the TD -->
         <tr>
           <td bgcolor="#ffffff"
-              style="background:#ffffff;padding:24px 30px 28px;text-align:center;
-                     border-radius:0 0 16px 16px;">
-            <p style="margin:0;font-size:12px;color:#8fa0a1;
+              style="background:#ffffff;padding:14px 22px 20px;text-align:center;
+                     border-radius:0 0 14px 14px;">
+            <p style="margin:0;font-size:11px;color:#8fa0a1;
                       font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
               This is an automated message from IdeaHub. Please don&#8217;t reply to this email.
             </p>
