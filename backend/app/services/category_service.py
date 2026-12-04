@@ -53,17 +53,24 @@ async def create_category(payload: CategoryCreate, actor: CurrentUser) -> Catego
     _validate_matrix(payload.matrix)
     if await _repo.find_by_name(payload.name):
         raise ConflictException(f"Category '{payload.name}' already exists")
+    is_reassign = payload.assignment_mode == "reassign_authority"
     cat = Category(
         name=payload.name,
         department=payload.department,
         matrix=[MatrixOption(label=o.label, weight=o.weight) for o in payload.matrix],
+        assignment_mode=payload.assignment_mode,
+        # define_user mode: set lead + members, clear reassign_authority
         committee_lead=(
             CommitteePerson(**payload.committee_lead.model_dump())
-            if payload.committee_lead else None
+            if payload.committee_lead and not is_reassign else None
         ),
         committee_members=[
             CommitteePerson(**m.model_dump()) for m in payload.committee_members
-        ],
+        ] if not is_reassign else [],
+        # reassign_authority mode: set authority, clear lead + members
+        reassign_authority=[
+            CommitteePerson(**m.model_dump()) for m in payload.reassign_authority
+        ] if is_reassign else [],
     )
     await cat.save_with_actor(actor.user_id)
     await _sync_criteria(cat)
@@ -87,16 +94,27 @@ async def update_category(
     if payload.matrix is not None:
         _validate_matrix(payload.matrix)
         cat.matrix = [MatrixOption(label=o.label, weight=o.weight) for o in payload.matrix]
-    # Use model_fields_set to distinguish "not provided" from "explicitly null"
-    if "committee_lead" in payload.model_fields_set:
-        cat.committee_lead = (
-            CommitteePerson(**payload.committee_lead.model_dump())
-            if payload.committee_lead else None
-        )
-    if payload.committee_members is not None:
-        cat.committee_members = [
-            CommitteePerson(**m.model_dump()) for m in payload.committee_members
-        ]
+    if payload.assignment_mode is not None:
+        cat.assignment_mode = payload.assignment_mode
+    is_reassign = cat.assignment_mode == "reassign_authority"
+    if is_reassign:
+        # reassign_authority mode: clear define_user fields
+        cat.committee_lead = None
+        cat.committee_members = []
+        if payload.reassign_authority is not None:
+            cat.reassign_authority = [CommitteePerson(**m.model_dump()) for m in payload.reassign_authority]
+    else:
+        # define_user mode: clear reassign_authority
+        cat.reassign_authority = []
+        if "committee_lead" in payload.model_fields_set:
+            cat.committee_lead = (
+                CommitteePerson(**payload.committee_lead.model_dump())
+                if payload.committee_lead else None
+            )
+        if payload.committee_members is not None:
+            cat.committee_members = [
+                CommitteePerson(**m.model_dump()) for m in payload.committee_members
+            ]
     await cat.save_with_actor(actor.user_id)
     await _sync_criteria(cat)
     await _sync_committee(cat)
@@ -116,8 +134,10 @@ async def _sync_committee(cat: Category) -> None:
     """Keep category_committee in sync with the category's committee data."""
     await _committee_repo.upsert(
         category_name=cat.name,
+        assignment_mode=cat.assignment_mode,
         committee_lead=cat.committee_lead,
         committee_members=cat.committee_members,
+        reassign_authority=cat.reassign_authority,
     )
 
 
@@ -155,12 +175,16 @@ def _to_response(cat: Category) -> CategoryResponse:
         name=cat.name,
         department=cat.department,
         matrix=[MatrixOptionOut(label=o.label, weight=o.weight) for o in cat.matrix],
+        assignment_mode=cat.assignment_mode,
         committee_lead=(
             CommitteePersonOut(**cat.committee_lead.model_dump())
             if cat.committee_lead else None
         ),
         committee_members=[
             CommitteePersonOut(**m.model_dump()) for m in cat.committee_members
+        ],
+        reassign_authority=[
+            CommitteePersonOut(**m.model_dump()) for m in cat.reassign_authority
         ],
         created_at=cat.created_at,
         updated_at=cat.updated_at,

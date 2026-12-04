@@ -12,6 +12,7 @@ from beanie import Indexed
 from pydantic import Field
 
 from app.models.base import BaseDocument
+from app.models.category import CommitteePerson
 
 
 class IdeaStatus(str, Enum):
@@ -19,6 +20,7 @@ class IdeaStatus(str, Enum):
     UNDER_REVIEW_L1 = "under_review_l1"
     APPROVED_L1 = "approved_l1"
     REJECTED_L1 = "rejected_l1"
+    PENDING_ASSIGNMENT = "pending_assignment"
     UNDER_REVIEW_L2 = "under_review_l2"
     APPROVED_L2 = "approved_l2"
     REJECTED_L2 = "rejected_l2"
@@ -50,6 +52,11 @@ class Idea(BaseDocument):
     # ── Workflow state ──────────────────────────────────────
     status: IdeaStatus = IdeaStatus.SUBMITTED
     reviewer_comment: Optional[str] = None
+
+    # ── Reassign authority assignment ───────────────────────
+    # Set when a reassign_authority member picks a lead/members for this idea
+    assigned_lead: Optional[CommitteePerson] = None
+    assigned_members: list[CommitteePerson] = []
 
     # ── L2 group scoring ────────────────────────────────────
     l2_scores: Optional[dict[str, int]] = None

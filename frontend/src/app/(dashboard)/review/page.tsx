@@ -192,10 +192,9 @@ function DecisionSuccessOverlay({ type }: DecisionSuccessOverlayProps) {
 interface L1DetailPanelProps {
   idea: IdeaResponse;
   onReviewed: (updated: IdeaResponse) => void;
-  readOnly?: boolean;
 }
 
-function L1DetailPanel({ idea, onReviewed, readOnly = false }: L1DetailPanelProps) {
+function L1DetailPanel({ idea, onReviewed }: L1DetailPanelProps) {
   const [comment, setComment] = useState(idea.reviewer_comment ?? "");
   const [decision, setDecision] = useState<"approve" | "decline" | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -311,10 +310,7 @@ function L1DetailPanel({ idea, onReviewed, readOnly = false }: L1DetailPanelProp
           </div>
         )}
 
-        {readOnly ? (
-          <p className={styles.readOnlyNote}>Super admins have read-only access — you cannot approve or reject ideas.</p>
-        ) : (
-          <>
+        <>
             <div className={styles.reviewBlock}>
               <p className={styles.reviewBlockLabel}>
                 <MessageSquare size={12} style={{ flexShrink: 0 }} />
@@ -367,7 +363,6 @@ function L1DetailPanel({ idea, onReviewed, readOnly = false }: L1DetailPanelProp
               {submitting ? "Submitting…" : "Submit Manager Decision"}
             </button>
           </>
-        )}
       </div>
     </div>
   );
@@ -880,7 +875,6 @@ export default function ReviewDashboardPage() {
                 key={`l1-${selectedIdea.id}`}
                 idea={selectedIdea}
                 onReviewed={handleIdeaReviewed}
-                readOnly={isSuperAdmin}
               />
             ) : (
               <div className={styles.emptyDetail}>

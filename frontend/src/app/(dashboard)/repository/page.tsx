@@ -17,7 +17,8 @@ function statusMeta(s: IdeaStatus): { label: string; dotCls: string; textCls: st
     case "submitted":       return { label: "Submitted",    dotCls: styles.dotBlue!,  textCls: styles.textBlue! };
     case "under_review_l1": return { label: "Under Review", dotCls: styles.dotAmber!, textCls: styles.textAmber! };
     case "under_review_l2": return { label: "Under Review", dotCls: styles.dotAmber!, textCls: styles.textAmber! };
-    case "approved_l1":     return { label: "Approved",     dotCls: styles.dotGreen!, textCls: styles.textGreen! };
+    case "approved_l1":
+    case "pending_assignment": return { label: "Approved",     dotCls: styles.dotGreen!, textCls: styles.textGreen! };
     case "approved_l2":     return { label: "Approved",     dotCls: styles.dotGreen!, textCls: styles.textGreen! };
     case "implemented":     return { label: "Implemented",  dotCls: styles.dotGreen!, textCls: styles.textGreen! };
     case "rejected_l1":     return { label: "Declined",     dotCls: styles.dotRed!,   textCls: styles.textRed! };
@@ -35,8 +36,8 @@ type FilterValue = (typeof STATUS_OPTIONS)[number]["value"];
 
 function matchesFilter(status: IdeaStatus, f: FilterValue): boolean {
   if (f === "all") return true;
-  if (f === "pending")  return ["submitted", "under_review_l1", "under_review_l2", "approved_l1"].includes(status);
-  if (f === "approved") return ["approved_l1", "approved_l2", "implemented"].includes(status);
+  if (f === "pending")  return ["submitted", "under_review_l1", "under_review_l2", "approved_l1", "pending_assignment"].includes(status);
+  if (f === "approved") return ["approved_l1", "pending_assignment", "approved_l2", "implemented"].includes(status);
   if (f === "declined") return ["rejected_l1", "rejected_l2"].includes(status);
   return true;
 }

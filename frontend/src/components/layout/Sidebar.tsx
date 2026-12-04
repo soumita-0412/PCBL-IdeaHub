@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   BarChart2,
   Archive,
+  Clock,
   Lock,
   Lightbulb,
   LogOut,
@@ -26,6 +27,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Roles, ROLE_LABELS, hasMinRole, type Role } from "@/constants/roles";
 import { useReviewCounts } from "@/hooks/use-review-counts";
 import { useCommitteeStatus } from "@/hooks/use-committee-status";
+import { usePendingCount } from "@/hooks/use-pending-count";
 import styles from "./sidebar.module.css";
 
 interface NavItem {
@@ -41,9 +43,10 @@ interface SidebarProps {
 }
 
 const NAV_ITEMS_TOP: NavItem[] = [
-  { label: "Submit Idea",      href: "/submit",     icon: <Plus size={16} /> },
-  { label: "My Ideas",         href: "/my-ideas",   icon: <FileText size={16} /> },
-  { label: "Repository",       href: "/repository", icon: <Archive size={16} /> },
+  { label: "Submit Idea", href: "/submit",     icon: <Plus size={16} /> },
+  { label: "My Ideas",    href: "/my-ideas",   icon: <FileText size={16} /> },
+  { label: "Repository",  href: "/repository", icon: <Archive size={16} /> },
+  { label: "Pending",     href: "/pending",    icon: <Clock size={16} /> },
 ];
 
 const NAV_ITEMS_BOTTOM: NavItem[] = [
@@ -127,6 +130,8 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   const committeeStatus = useCommitteeStatus();
   // Super admin bypasses committee DB check and gets full access to both modes
   const canAccessManagement = committeeStatus.is_committee || userRole === Roles.SUPER_ADMIN;
+  const isReassignAuthority = committeeStatus.is_reassign_authority;
+  const pendingCount = usePendingCount();
   const searchParams = useSearchParams();
   const isOnReview = pathname.startsWith("/review");
   const reviewCounts = useReviewCounts({ isManager, isCommittee: canAccessManagement });
@@ -168,10 +173,13 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
       {!collapsed && <span className={styles.navSection}>Navigation</span>}
       <nav className={styles.nav}>
 
-        {/* Submit Idea, My Ideas, Repository */}
+        {/* Submit Idea, My Ideas, Repository, Pending */}
         {NAV_ITEMS_TOP.map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
-          const isLocked = !!item.minRole && !hasMinRole(userRole, item.minRole as Role);
+          const isPending = item.href === "/pending";
+          const isLocked = (!!item.minRole && !hasMinRole(userRole, item.minRole as Role))
+            || (isPending && !isReassignAuthority);
+          const badge = isPending && isReassignAuthority && pendingCount > 0 ? pendingCount : 0;
 
           return (
             <Link
@@ -182,12 +190,20 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
               tabIndex={isLocked ? -1 : undefined}
             >
               {collapsed ? (
-                <span className={styles.navIconWrap}>{item.icon}</span>
+                <span className={styles.navIconWrap}>
+                  {item.icon}
+                  {badge > 0 && (
+                    <span className={styles.navIconBadge}>{badge > 99 ? "99+" : badge}</span>
+                  )}
+                </span>
               ) : (
                 <>
                   <span className={styles.navIcon}>{item.icon}</span>
                   <span className={styles.navLabel}>{item.label}</span>
-                  {isLocked && <span className={styles.navLock}><Lock size={12} /></span>}
+                  {isLocked
+                    ? <span className={styles.navLock}><Lock size={12} /></span>
+                    : badge > 0 && <BellBadge count={badge} size={13} />
+                  }
                 </>
               )}
             </Link>

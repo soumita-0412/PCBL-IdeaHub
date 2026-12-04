@@ -13,10 +13,15 @@ Required configuration:
 Required Graph app permission: Mail.Send
 """
 
+from typing import TYPE_CHECKING
+
 import structlog
 
 from app.core.config import settings
 from app.integrations.graph_client import graph_client
+
+if TYPE_CHECKING:
+    from app.models.category import CommitteePerson
 
 logger = structlog.get_logger(__name__)
 
@@ -416,3 +421,186 @@ async def notify_manager_of_new_idea(
             manager_email=manager_email,
             error=str(exc),
         )
+
+
+def _pending_assignment_html(
+    recipient_name: str,
+    submitter_name: str,
+    submission_number: str,
+    category: str,
+    idea_title: str | None,
+    problem: str,
+    idea_description: str,
+    pending_url: str,
+) -> str:
+    title_row = (
+        f"<tr><td style='{_LABEL}'>Idea Title</td>"
+        f"<td style='{_VALUE}'>{_esc(idea_title)}</td></tr>"
+        if idea_title else ""
+    )
+    return f"""
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Idea Pending Assignment</title></head>
+<body style="margin:0;padding:0;background:#f3f7ff;font-family:Arial,Helvetica,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f3f7ff;padding:32px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(15,42,107,0.10);">
+        <tr><td style="background:linear-gradient(90deg,#0c226b,#1c4b98);padding:28px 36px;">
+          <span style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-0.03em;">IdeaHub</span>
+          <span style="display:block;font-size:13px;color:rgba(255,255,255,0.72);margin-top:4px;">Action Required</span>
+        </td></tr>
+        <tr><td style="padding:32px 36px 24px;">
+          <p style="font-size:16px;font-weight:700;color:#0f2a6b;margin:0 0 8px;">Hello {_esc(recipient_name)},</p>
+          <p style="font-size:14px;color:#334155;margin:0 0 24px;">
+            An idea has been approved by the manager and requires your action to assign a reviewer.
+          </p>
+          <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid rgba(15,42,107,0.1);border-radius:8px;overflow:hidden;margin-bottom:24px;">
+            <tr style="background:#e6efff;">
+              <td colspan="2" style="padding:12px 16px;font-size:13px;font-weight:700;color:#0f2a6b;">Idea Details</td>
+            </tr>
+            <tr><td style="{_LABEL}">Submission #</td><td style="{_VALUE}">{_esc(submission_number)}</td></tr>
+            {title_row}
+            <tr><td style="{_LABEL}">Category</td><td style="{_VALUE}">{_esc(category)}</td></tr>
+            <tr><td style="{_LABEL}">Submitted by</td><td style="{_VALUE}">{_esc(submitter_name)}</td></tr>
+            <tr><td style="{_LABEL}">Problem</td><td style="{_VALUE}">{_esc(problem)}</td></tr>
+            <tr><td style="{_LABEL}">Idea</td><td style="{_VALUE}">{_esc(idea_description)}</td></tr>
+          </table>
+          <p style="font-size:14px;color:#334155;margin:0 0 20px;">
+            Please visit the <strong>Pending</strong> tab in IdeaHub to assign a committee lead and members for this idea.
+          </p>
+          <a href="{pending_url}" style="display:inline-block;padding:12px 28px;background:#0f2a6b;color:#ffffff;font-size:14px;font-weight:600;border-radius:8px;text-decoration:none;">
+            Go to Pending Dashboard
+          </a>
+        </td></tr>
+        <tr><td style="padding:16px 36px 24px;border-top:1px solid rgba(15,42,107,0.08);">
+          <p style="font-size:12px;color:#94a3b8;margin:0;">This is an automated message from IdeaHub. Do not reply to this email.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>"""
+
+
+async def notify_reassign_authority_of_pending_idea(
+    *,
+    category: str,
+    submitter_name: str,
+    submission_number: str,
+    idea_title: str | None,
+    problem: str,
+    idea_description: str,
+    reassign_authority: "list[CommitteePerson]",
+) -> None:
+    pending_url = f"{settings.FRONTEND_URL}/pending"
+    for member in reassign_authority:
+        try:
+            html = _pending_assignment_html(
+                recipient_name=member.name,
+                submitter_name=submitter_name,
+                submission_number=submission_number,
+                category=category,
+                idea_title=idea_title,
+                problem=problem,
+                idea_description=idea_description,
+                pending_url=pending_url,
+            )
+            await graph_client.send_mail(
+                sender=settings.GRAPH_MAIL_SENDER,
+                to_email=member.email,
+                to_name=member.name,
+                subject=f"Action Required: Idea Pending Assignment — {submission_number}",
+                html_body=html,
+            )
+            logger.info("notification.sent", event="pending_assignment", submission_number=submission_number, to=member.email)
+        except Exception as exc:
+            logger.warning("notification.failed", event="pending_assignment", submission_number=submission_number, to=member.email, error=str(exc))
+
+
+def _assigned_lead_html(
+    lead_name: str,
+    submission_number: str,
+    category: str,
+    idea_title: str | None,
+    problem: str,
+    idea_description: str,
+    review_url: str,
+) -> str:
+    title_row = (
+        f"<tr><td style='{_LABEL}'>Idea Title</td>"
+        f"<td style='{_VALUE}'>{_esc(idea_title)}</td></tr>"
+        if idea_title else ""
+    )
+    return f"""
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Idea Assigned for Review</title></head>
+<body style="margin:0;padding:0;background:#f3f7ff;font-family:Arial,Helvetica,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f3f7ff;padding:32px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(15,42,107,0.10);">
+        <tr><td style="background:linear-gradient(90deg,#0c226b,#1c4b98);padding:28px 36px;">
+          <span style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-0.03em;">IdeaHub</span>
+          <span style="display:block;font-size:13px;color:rgba(255,255,255,0.72);margin-top:4px;">Idea Assigned to You</span>
+        </td></tr>
+        <tr><td style="padding:32px 36px 24px;">
+          <p style="font-size:16px;font-weight:700;color:#0f2a6b;margin:0 0 8px;">Hello {_esc(lead_name)},</p>
+          <p style="font-size:14px;color:#334155;margin:0 0 24px;">
+            You have been assigned as the committee lead to review the following idea.
+          </p>
+          <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid rgba(15,42,107,0.1);border-radius:8px;overflow:hidden;margin-bottom:24px;">
+            <tr style="background:#e6efff;">
+              <td colspan="2" style="padding:12px 16px;font-size:13px;font-weight:700;color:#0f2a6b;">Idea Details</td>
+            </tr>
+            <tr><td style="{_LABEL}">Submission #</td><td style="{_VALUE}">{_esc(submission_number)}</td></tr>
+            {title_row}
+            <tr><td style="{_LABEL}">Category</td><td style="{_VALUE}">{_esc(category)}</td></tr>
+            <tr><td style="{_LABEL}">Problem</td><td style="{_VALUE}">{_esc(problem)}</td></tr>
+            <tr><td style="{_LABEL}">Idea</td><td style="{_VALUE}">{_esc(idea_description)}</td></tr>
+          </table>
+          <a href="{review_url}" style="display:inline-block;padding:12px 28px;background:#0f2a6b;color:#ffffff;font-size:14px;font-weight:600;border-radius:8px;text-decoration:none;">
+            Review Idea
+          </a>
+        </td></tr>
+        <tr><td style="padding:16px 36px 24px;border-top:1px solid rgba(15,42,107,0.08);">
+          <p style="font-size:12px;color:#94a3b8;margin:0;">This is an automated message from IdeaHub. Do not reply to this email.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>"""
+
+
+async def notify_assigned_lead(
+    *,
+    lead_email: str,
+    lead_name: str,
+    category: str,
+    submission_number: str,
+    idea_title: str | None,
+    problem: str,
+    idea_description: str,
+) -> None:
+    review_url = f"{settings.FRONTEND_URL}/review?mode=management"
+    try:
+        html = _assigned_lead_html(
+            lead_name=lead_name,
+            submission_number=submission_number,
+            category=category,
+            idea_title=idea_title,
+            problem=problem,
+            idea_description=idea_description,
+            review_url=review_url,
+        )
+        await graph_client.send_mail(
+            sender=settings.GRAPH_MAIL_SENDER,
+            to_email=lead_email,
+            to_name=lead_name,
+            subject=f"You have been assigned to review Idea — {submission_number}",
+            html_body=html,
+        )
+        logger.info("notification.sent", event="assigned_lead", submission_number=submission_number, to=lead_email)
+    except Exception as exc:
+        logger.warning("notification.failed", event="assigned_lead", submission_number=submission_number, to=lead_email, error=str(exc))

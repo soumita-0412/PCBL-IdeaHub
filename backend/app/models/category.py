@@ -28,8 +28,13 @@ class Category(BaseDocument):
     name: Annotated[str, Indexed(unique=True)]
     department: str = ""
     matrix: list[MatrixOption] = []
+    # assignment_mode controls which path an L1-approved idea takes:
+    # "define_user"       → route to committee_lead for L2 review
+    # "reassign_authority" → route to reassign_authority members to manually assign
+    assignment_mode: str = "define_user"
     committee_lead: CommitteePerson | None = None
     committee_members: list[CommitteePerson] = []
+    reassign_authority: list[CommitteePerson] = []
 
     class Settings:
         name = "categories"

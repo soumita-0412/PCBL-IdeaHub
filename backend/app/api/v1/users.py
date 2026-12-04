@@ -48,11 +48,16 @@ async def get_my_committee_status(
         any(m.email.lower() == email_lower for m in c.committee_members)
         for c in committees
     )
+    is_reassign_authority = any(
+        any(m.email.lower() == email_lower for m in c.reassign_authority)
+        for c in committees
+    )
 
     return SuccessResponse(data={
         "is_committee_lead": is_lead,
         "is_committee_member": is_member,
         "is_committee": is_lead or is_member,
+        "is_reassign_authority": is_reassign_authority,
     })
 
 

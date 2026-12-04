@@ -35,8 +35,10 @@ interface CategoryLocal {
   name: string;
   department: string;
   matrix: MatrixOptionLocal[];
+  assignment_mode: "define_user" | "reassign_authority";
   committee_lead: CommitteePerson | null;
   committee_members: CommitteePerson[];
+  reassign_authority: CommitteePerson[];
 }
 
 function uid() {
@@ -53,8 +55,10 @@ function fromApi(cat: CategoryResponse): CategoryLocal {
     name: cat.name,
     department: cat.department,
     matrix: cat.matrix.map((o) => ({ id: uid(), label: o.label, weight: o.weight })),
+    assignment_mode: cat.assignment_mode ?? "define_user",
     committee_lead: cat.committee_lead ?? null,
     committee_members: cat.committee_members ?? [],
+    reassign_authority: cat.reassign_authority ?? [],
   };
 }
 
@@ -169,7 +173,9 @@ function EditCategoryRow({
   onDeleted: (id: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [panel, setPanel] = useState<"none" | "define" | "reassign">("none");
+  const [panel, setPanel] = useState<"none" | "define" | "reassign">(
+    category.assignment_mode === "reassign_authority" ? "reassign" : "none"
+  );
   const [name, setName] = useState(category.name);
   const [department, setDepartment] = useState(category.department);
   const [matrix, setMatrix] = useState<MatrixOptionLocal[]>(category.matrix);
@@ -178,6 +184,9 @@ function EditCategoryRow({
   );
   const [committeeMembers, setCommitteeMembers] = useState<CommitteePerson[]>(
     category.committee_members
+  );
+  const [reassignAuthorityMembers, setReassignAuthorityMembers] = useState<CommitteePerson[]>(
+    category.reassign_authority
   );
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -196,13 +205,16 @@ function EditCategoryRow({
     if (!canSave) return;
     setSaving(true);
     setError(null);
+    const isReassign = panel === "reassign";
     try {
       const updated = await updateCategory(category.id, {
         name: name.trim(),
         department: department.trim(),
         matrix: toApiMatrix(matrix),
-        committee_lead: committeeLead[0] ?? null,
-        committee_members: committeeMembers,
+        assignment_mode: isReassign ? "reassign_authority" : "define_user",
+        committee_lead: isReassign ? null : (committeeLead[0] ?? null),
+        committee_members: isReassign ? [] : committeeMembers,
+        reassign_authority: isReassign ? reassignAuthorityMembers : [],
       });
       onSaved(fromApi(updated));
       setEditing(false);
@@ -230,9 +242,25 @@ function EditCategoryRow({
     setMatrix(category.matrix);
     setCommitteeLead(category.committee_lead ? [category.committee_lead] : []);
     setCommitteeMembers(category.committee_members);
+    setReassignAuthorityMembers(category.reassign_authority);
     setError(null);
-    setPanel("none");
+    setPanel(category.assignment_mode === "reassign_authority" ? "reassign" : "none");
     setEditing(false);
+  };
+
+  const handlePanelToggle = (clicked: "define" | "reassign") => {
+    if (panel === clicked) {
+      setPanel("none");
+    } else {
+      setPanel(clicked);
+      // Clear the other mode's state when switching
+      if (clicked === "reassign") {
+        setCommitteeLead([]);
+        setCommitteeMembers([]);
+      } else {
+        setReassignAuthorityMembers([]);
+      }
+    }
   };
 
   if (!editing) {
@@ -246,10 +274,15 @@ function EditCategoryRow({
           {category.matrix.length > 0 && (
             <span className={styles.matrixBadge}>{category.matrix.length} criteria</span>
           )}
-          {category.committee_lead && (
+          {category.assignment_mode === "reassign_authority" && category.reassign_authority.length > 0 && (
+            <span className={styles.committeeBadge}>
+              Reassign ({category.reassign_authority.length})
+            </span>
+          )}
+          {category.assignment_mode !== "reassign_authority" && category.committee_lead && (
             <span className={styles.committeeBadge}>Lead assigned</span>
           )}
-          {category.committee_members.length > 0 && (
+          {category.assignment_mode !== "reassign_authority" && category.committee_members.length > 0 && (
             <span className={styles.committeeBadge}>
               {category.committee_members.length} member
               {category.committee_members.length !== 1 ? "s" : ""}
@@ -320,20 +353,20 @@ function EditCategoryRow({
         <button
           type="button"
           className={`${styles.committeeActionBtn} ${panel === "define" ? styles.committeeActionBtnActive : ""}`}
-          onClick={() => setPanel(panel === "define" ? "none" : "define")}
+          onClick={() => handlePanelToggle("define")}
         >
           <Users size={13} /> Define User
         </button>
         <button
           type="button"
           className={`${styles.committeeActionBtn} ${panel === "reassign" ? styles.committeeActionBtnActive : ""}`}
-          onClick={() => setPanel(panel === "reassign" ? "none" : "reassign")}
+          onClick={() => handlePanelToggle("reassign")}
         >
           <Crown size={13} /> Reassign
         </button>
       </div>
 
-      {/* Define User — pickers pre-populated with existing committee */}
+      {/* Define User — pickers for committee lead + members */}
       {panel === "define" && (
         <div className={styles.committeePanel}>
           <p className={styles.committeePanelTitle}><Users size={14} /> Define User</p>
@@ -354,15 +387,15 @@ function EditCategoryRow({
         </div>
       )}
 
-      {/* Reassign — lead only, up to 3 */}
+      {/* Reassign Authority — up to 3 people who can assign leads to ideas */}
       {panel === "reassign" && (
         <div className={styles.committeePanel}>
           <p className={styles.committeePanelTitle}><Crown size={14} /> Reassign Authority</p>
           <UserSearchPicker
-            label="Idea Category Committee Lead"
+            label="Reassign Authority Members"
             icon={<Crown size={13} />}
-            selected={committeeLead}
-            onChange={setCommitteeLead}
+            selected={reassignAuthorityMembers}
+            onChange={setReassignAuthorityMembers}
             maxSelections={3}
           />
         </div>
@@ -403,10 +436,25 @@ export default function AdminDashboardPage() {
   const [matrix, setMatrix] = useState<MatrixOptionLocal[]>([newOption()]);
   const [committeeLead, setCommitteeLead] = useState<CommitteePerson[]>([]);
   const [committeeMembers, setCommitteeMembers] = useState<CommitteePerson[]>([]);
+  const [addReassignAuthority, setAddReassignAuthority] = useState<CommitteePerson[]>([]);
   const [addPanel, setAddPanel] = useState<"none" | "define" | "reassign">("none");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+
+  const handleAddPanelToggle = (clicked: "define" | "reassign") => {
+    if (addPanel === clicked) {
+      setAddPanel("none");
+    } else {
+      setAddPanel(clicked);
+      if (clicked === "reassign") {
+        setCommitteeLead([]);
+        setCommitteeMembers([]);
+      } else {
+        setAddReassignAuthority([]);
+      }
+    }
+  };
 
   const fetchCategories = async () => {
     setLoadingCats(true);
@@ -437,19 +485,23 @@ export default function AdminDashboardPage() {
     if (!canSubmit) return;
     setSubmitting(true);
     setSubmitError(null);
+    const isReassign = addPanel === "reassign";
     try {
       await createCategory({
         name: categoryName.trim(),
         department: categoryDepartment.trim(),
         matrix: toApiMatrix(matrix),
-        committee_lead: committeeLead[0] ?? null,
-        committee_members: committeeMembers,
+        assignment_mode: isReassign ? "reassign_authority" : "define_user",
+        committee_lead: isReassign ? null : (committeeLead[0] ?? null),
+        committee_members: isReassign ? [] : committeeMembers,
+        reassign_authority: isReassign ? addReassignAuthority : [],
       });
       setCategoryName("");
       setCategoryDepartment("");
       setMatrix([newOption()]);
       setCommitteeLead([]);
       setCommitteeMembers([]);
+      setAddReassignAuthority([]);
       setAddPanel("none");
       setSubmitted(true);
       setTimeout(() => setSubmitted(false), 3000);
@@ -537,20 +589,20 @@ export default function AdminDashboardPage() {
               <button
                 type="button"
                 className={`${styles.committeeActionBtn} ${addPanel === "define" ? styles.committeeActionBtnActive : ""}`}
-                onClick={() => setAddPanel(addPanel === "define" ? "none" : "define")}
+                onClick={() => handleAddPanelToggle("define")}
               >
                 <Users size={13} /> Define User
               </button>
               <button
                 type="button"
                 className={`${styles.committeeActionBtn} ${addPanel === "reassign" ? styles.committeeActionBtnActive : ""}`}
-                onClick={() => setAddPanel(addPanel === "reassign" ? "none" : "reassign")}
+                onClick={() => handleAddPanelToggle("reassign")}
               >
                 <Crown size={13} /> Reassign
               </button>
             </div>
 
-            {/* Define User — pickers pre-populated with existing committee */}
+            {/* Define User — pickers for committee lead + members */}
             {addPanel === "define" && (
               <div className={styles.committeePanel}>
                 <p className={styles.committeePanelTitle}><Users size={14} /> Define User</p>
@@ -571,15 +623,15 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-            {/* Reassign — lead only, up to 3 */}
+            {/* Reassign Authority — up to 3 people who can assign leads to ideas */}
             {addPanel === "reassign" && (
               <div className={styles.committeePanel}>
                 <p className={styles.committeePanelTitle}><Crown size={14} /> Reassign Authority</p>
                 <UserSearchPicker
-                  label="Idea Category Committee Lead"
+                  label="Reassign Authority Members"
                   icon={<Crown size={13} />}
-                  selected={committeeLead}
-                  onChange={setCommitteeLead}
+                  selected={addReassignAuthority}
+                  onChange={setAddReassignAuthority}
                   maxSelections={3}
                 />
               </div>

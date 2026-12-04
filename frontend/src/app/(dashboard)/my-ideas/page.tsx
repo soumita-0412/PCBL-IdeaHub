@@ -17,6 +17,7 @@ function getCardStatus(s: IdeaStatus): { label: string; cls: string } {
     case "under_review_l1":
     case "under_review_l2": return { label: "Under Review", cls: styles.badgeAmber! };
     case "approved_l1":
+    case "pending_assignment":
     case "approved_l2":
     case "implemented":     return { label: "Approved",     cls: styles.badgeGreen! };
     case "rejected_l1":
@@ -51,6 +52,7 @@ function popupStatusStyle(s: IdeaStatus): { label: string; dotCls: string; textC
     case "under_review_l1":
     case "under_review_l2": return { label: "Under Review", dotCls: styles.statusDotAmber!, textCls: styles.statusTextAmber!, pillCls: styles.pillAmber! };
     case "approved_l1":
+    case "pending_assignment":
     case "approved_l2":
     case "implemented":     return { label: "Approved",     dotCls: styles.statusDotGreen!, textCls: styles.statusTextGreen!, pillCls: styles.pillGreen! };
     case "rejected_l1":
@@ -64,6 +66,7 @@ function getPopupCls(s: IdeaStatus): string {
     case "under_review_l1":
     case "under_review_l2": return styles.popupPending!;
     case "approved_l1":
+    case "pending_assignment":
     case "approved_l2":
     case "implemented":     return styles.popupApproved!;
     case "rejected_l1":

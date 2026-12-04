@@ -16,8 +16,10 @@ export interface CategoryResponse {
   name: string;
   department: string;
   matrix: MatrixOption[];
+  assignment_mode: "define_user" | "reassign_authority";
   committee_lead: CommitteePerson | null;
   committee_members: CommitteePerson[];
+  reassign_authority: CommitteePerson[];
   created_at: string;
   updated_at: string;
 }
@@ -26,16 +28,20 @@ export interface CategoryCreate {
   name: string;
   department: string;
   matrix: MatrixOption[];
+  assignment_mode: "define_user" | "reassign_authority";
   committee_lead: CommitteePerson | null;
   committee_members: CommitteePerson[];
+  reassign_authority: CommitteePerson[];
 }
 
 export interface CategoryUpdate {
   name?: string;
   department?: string;
   matrix?: MatrixOption[];
+  assignment_mode?: "define_user" | "reassign_authority";
   committee_lead?: CommitteePerson | null;
   committee_members?: CommitteePerson[];
+  reassign_authority?: CommitteePerson[];
 }
 
 interface ApiEnvelope<T> {

@@ -9,6 +9,8 @@ import asyncio
 
 from app.core.constants import Roles
 from app.integrations.graph_client import graph_client
+from app.models.category import CommitteePerson
+from app.models.category_committee import CategoryCommittee
 from app.models.group_review import GroupReview
 from app.models.idea import Idea, IdeaStatus
 from app.models.manager_approval import ManagerApproval
@@ -16,8 +18,8 @@ from app.repositories.group_review_repository import GroupReviewRepository
 from app.repositories.idea_repository import IdeaRepository
 from app.repositories.manager_approval_repository import ManagerApprovalRepository
 from app.schemas.auth import CurrentUser
-from app.schemas.idea import IdeaCreate, IdeaL2ReviewUpdate, IdeaResponse, IdeaListItem, IdeaReviewUpdate, IdeaStats
-from app.services.notification_service import notify_committee_lead_of_approval, notify_manager_of_new_idea
+from app.schemas.idea import IdeaAssignRequest, IdeaCreate, IdeaL2ReviewUpdate, IdeaResponse, IdeaListItem, IdeaReviewUpdate, IdeaStats
+from app.services.notification_service import notify_assigned_lead, notify_committee_lead_of_approval, notify_manager_of_new_idea, notify_reassign_authority_of_pending_idea
 
 _repo = IdeaRepository()
 _approval_repo = ManagerApprovalRepository()
@@ -132,19 +134,91 @@ async def review_idea(idea_id: str, payload: IdeaReviewUpdate, actor: CurrentUse
     await approval.save_with_actor(actor.user_id)
 
     if payload.status == IdeaStatus.APPROVED_L1:
-        asyncio.ensure_future(
-            notify_committee_lead_of_approval(
-                category=idea.category,
-                submitter_name=idea.submitter_name,
-                submitter_email=idea.submitter_email,
-                submission_number=idea.submission_number,
-                idea_title=idea.idea_title,
-                problem=idea.problem,
-                idea_description=idea.idea_description,
-                manager_name=actor.name,
-                reviewer_comment=payload.reviewer_comment or "",
-            )
+        committee = await CategoryCommittee.find_one(
+            CategoryCommittee.category_name == idea.category
         )
+        if committee and committee.assignment_mode == "reassign_authority" and committee.reassign_authority:
+            # Reassign authority mode: park idea and notify authority members
+            idea.status = IdeaStatus.PENDING_ASSIGNMENT
+            await idea.save_with_actor(actor.user_id)
+            asyncio.ensure_future(
+                notify_reassign_authority_of_pending_idea(
+                    category=idea.category,
+                    submitter_name=idea.submitter_name,
+                    submission_number=idea.submission_number,
+                    idea_title=idea.idea_title,
+                    problem=idea.problem,
+                    idea_description=idea.idea_description,
+                    reassign_authority=committee.reassign_authority,
+                )
+            )
+        else:
+            # Define user mode (or no committee set): notify committee lead
+            asyncio.ensure_future(
+                notify_committee_lead_of_approval(
+                    category=idea.category,
+                    submitter_name=idea.submitter_name,
+                    submitter_email=idea.submitter_email,
+                    submission_number=idea.submission_number,
+                    idea_title=idea.idea_title,
+                    problem=idea.problem,
+                    idea_description=idea.idea_description,
+                    manager_name=actor.name,
+                    reviewer_comment=payload.reviewer_comment or "",
+                )
+            )
+
+    return _to_response(idea)
+
+
+async def get_pending_ideas(actor: CurrentUser) -> list[IdeaResponse]:
+    """Return ideas with pending_assignment status for categories where the actor has reassign authority."""
+    committees = await CategoryCommittee.find().to_list()
+    email_lower = actor.email.lower()
+    authority_categories = {
+        c.category_name
+        for c in committees
+        if any(m.email.lower() == email_lower for m in c.reassign_authority)
+    }
+    if not authority_categories:
+        return []
+    ideas = await _repo.find_by_status(IdeaStatus.PENDING_ASSIGNMENT)
+    return [_to_response(i) for i in ideas if i.category in authority_categories]
+
+
+async def assign_idea(idea_id: str, payload: IdeaAssignRequest, actor: CurrentUser) -> IdeaResponse | None:
+    """Reassign authority member assigns a lead and members to a pending idea."""
+    idea = await _repo.get_by_id(idea_id)
+    if idea is None:
+        return None
+    # Verify actor has reassign authority for this category
+    committee = await CategoryCommittee.find_one(
+        CategoryCommittee.category_name == idea.category
+    )
+    email_lower = actor.email.lower()
+    has_authority = committee and any(
+        m.email.lower() == email_lower for m in committee.reassign_authority
+    )
+    if not has_authority:
+        from app.core.exceptions import ForbiddenException
+        raise ForbiddenException("You do not have reassign authority for this category")
+
+    idea.assigned_lead = CommitteePerson(**payload.lead.model_dump())
+    idea.assigned_members = [CommitteePerson(**m.model_dump()) for m in payload.members]
+    idea.status = IdeaStatus.UNDER_REVIEW_L2
+    await idea.save_with_actor(actor.user_id)
+
+    asyncio.ensure_future(
+        notify_assigned_lead(
+            lead_email=payload.lead.email,
+            lead_name=payload.lead.name,
+            category=idea.category,
+            submission_number=idea.submission_number,
+            idea_title=idea.idea_title,
+            problem=idea.problem,
+            idea_description=idea.idea_description,
+        )
+    )
 
     return _to_response(idea)
 
@@ -209,6 +283,7 @@ async def get_idea_by_id(idea_id: str, actor: CurrentUser) -> IdeaResponse | Non
 
 
 def _to_response(idea: Idea) -> IdeaResponse:
+    from app.schemas.category import CommitteePersonOut
     return IdeaResponse(
         id=str(idea.id),
         submission_number=idea.submission_number,
@@ -228,6 +303,13 @@ def _to_response(idea: Idea) -> IdeaResponse:
         submitter_name=idea.submitter_name,
         submitter_email=idea.submitter_email,
         reviewer_comment=idea.reviewer_comment,
+        assigned_lead=(
+            CommitteePersonOut(**idea.assigned_lead.model_dump())
+            if idea.assigned_lead else None
+        ),
+        assigned_members=[
+            CommitteePersonOut(**m.model_dump()) for m in idea.assigned_members
+        ],
         l2_scores=idea.l2_scores,
         l2_comment=idea.l2_comment,
         l2_weighted_score=idea.l2_weighted_score,

@@ -8,8 +8,10 @@ from app.models.category import CommitteePerson
 
 class CategoryCommittee(BaseDocument):
     category_name: Annotated[str, Indexed(unique=True)]
+    assignment_mode: str = "define_user"
     committee_lead: CommitteePerson | None = None
     committee_members: list[CommitteePerson] = []
+    reassign_authority: list[CommitteePerson] = []
 
     class Settings:
         name = "category_committee"

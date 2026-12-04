@@ -3,6 +3,7 @@ export type IdeaStatus =
   | "under_review_l1"
   | "approved_l1"
   | "rejected_l1"
+  | "pending_assignment"
   | "under_review_l2"
   | "approved_l2"
   | "rejected_l2"
@@ -41,6 +42,8 @@ export interface IdeaResponse {
   submitter_name: string;
   submitter_email: string;
   reviewer_comment: string | null;
+  assigned_lead: { user_id: string; name: string; email: string } | null;
+  assigned_members: { user_id: string; name: string; email: string }[];
   l2_scores: Record<string, number> | null;
   l2_comment: string | null;
   l2_next_step: string | null;
