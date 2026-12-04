@@ -680,10 +680,10 @@ export default function ReviewDashboardPage() {
   const isManager = hasMinRole(userRole, Roles.L1_REVIEWER);
   const isSuperAdmin = userRole === Roles.SUPER_ADMIN;
   const committeeStatus = useCommitteeStatus();
-  // Super admin gets full access to both modes without needing a committee assignment
-  const canAccessManagement = committeeStatus.is_committee || isSuperAdmin;
-  // Committee leads can always submit decisions — even if also super admin
-  const canActL2 = committeeStatus.is_committee_lead;
+  // Super admin and assigned leads get full access to management mode
+  const canAccessManagement = committeeStatus.is_committee || committeeStatus.is_assigned_lead || isSuperAdmin;
+  // Committee leads AND idea-specific assigned leads can submit L2 decisions
+  const canActL2 = committeeStatus.is_committee_lead || committeeStatus.is_assigned_lead;
   const canReview = isManager || canAccessManagement;
 
   // Clamp URL mode to what the user can actually access (defer until committee status is known)

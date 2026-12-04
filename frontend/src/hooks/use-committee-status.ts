@@ -12,6 +12,7 @@ const INITIAL: CommitteeStatusWithReady = {
   is_committee_member: false,
   is_committee: false,
   is_reassign_authority: false,
+  is_assigned_lead: false,
   isReady: false,
 };
 

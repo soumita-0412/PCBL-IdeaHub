@@ -453,7 +453,7 @@ def _pending_assignment_html(
         <tr><td style="padding:32px 36px 24px;">
           <p style="font-size:16px;font-weight:700;color:#0f2a6b;margin:0 0 8px;">Hello {_esc(recipient_name)},</p>
           <p style="font-size:14px;color:#334155;margin:0 0 24px;">
-            An idea has been approved by the manager and requires your action to assign a reviewer.
+            An idea has been submitted by <strong>{_esc(submitter_name)}</strong>. Please assign a member to review the idea.
           </p>
           <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid rgba(15,42,107,0.1);border-radius:8px;overflow:hidden;margin-bottom:24px;">
             <tr style="background:#e6efff;">
@@ -510,7 +510,7 @@ async def notify_reassign_authority_of_pending_idea(
                 sender=settings.GRAPH_MAIL_SENDER,
                 to_email=member.email,
                 to_name=member.name,
-                subject=f"Action Required: Idea Pending Assignment — {submission_number}",
+                subject=f"Action Required: Assign a reviewer for an idea submitted by {submitter_name} — {submission_number}",
                 html_body=html,
             )
             logger.info("notification.sent", event="pending_assignment", submission_number=submission_number, to=member.email)

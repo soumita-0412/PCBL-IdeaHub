@@ -128,8 +128,8 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   const userRole = userProfile?.role ?? "";
   const isManager = hasMinRole(userRole, Roles.L1_REVIEWER);
   const committeeStatus = useCommitteeStatus();
-  // Super admin bypasses committee DB check and gets full access to both modes
-  const canAccessManagement = committeeStatus.is_committee || userRole === Roles.SUPER_ADMIN;
+  // Super admin and idea-specific assigned leads get full access to management mode
+  const canAccessManagement = committeeStatus.is_committee || committeeStatus.is_assigned_lead || userRole === Roles.SUPER_ADMIN;
   const isReassignAuthority = committeeStatus.is_reassign_authority;
   const pendingCount = usePendingCount();
   const searchParams = useSearchParams();
