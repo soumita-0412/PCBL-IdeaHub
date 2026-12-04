@@ -58,10 +58,10 @@ async def require_super_admin(
 async def require_committee_lead(
     current_user: CurrentUser = Depends(get_current_user),
 ) -> CurrentUser:
-    """Pass if the user is a committee lead in at least one category.
-    A super admin who is also a committee lead passes — committee lead
-    membership takes precedence over the super-admin read-only rule."""
+    """Pass if the user is a committee lead in any category OR is the assigned_lead
+    on any idea that is currently under_review_l2 (reassign authority flow)."""
     from app.models.category_committee import CategoryCommittee
+    from app.models.idea import Idea, IdeaStatus
 
     email_lower = current_user.email.lower()
     committees = await CategoryCommittee.find().to_list()
@@ -71,7 +71,32 @@ async def require_committee_lead(
     )
     if is_lead:
         return current_user
+    # Also pass if the user is the assigned_lead on any under_review_l2 idea
+    assigned_ideas = await Idea.find(Idea.status == IdeaStatus.UNDER_REVIEW_L2).to_list()
+    is_assigned_lead = any(
+        i.assigned_lead and i.assigned_lead.email.lower() == email_lower
+        for i in assigned_ideas
+    )
+    if is_assigned_lead:
+        return current_user
     raise ForbiddenException("Committee lead access required")
+
+
+async def require_reassign_authority(
+    current_user: CurrentUser = Depends(get_current_user),
+) -> CurrentUser:
+    """Pass if the user is in the reassign_authority list of any category."""
+    from app.models.category_committee import CategoryCommittee
+
+    email_lower = current_user.email.lower()
+    committees = await CategoryCommittee.find().to_list()
+    has_authority = any(
+        any(m.email.lower() == email_lower for m in c.reassign_authority)
+        for c in committees
+    )
+    if has_authority:
+        return current_user
+    raise ForbiddenException("Reassign authority access required")
 
 
 async def require_committee_or_l1_reviewer(

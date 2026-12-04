@@ -17,6 +17,7 @@ from app.dependencies.auth import get_current_user
 from app.dependencies.permissions import require_admin
 from app.integrations.graph_client import graph_client
 from app.models.category_committee import CategoryCommittee
+from app.models.idea import Idea, IdeaStatus
 from app.schemas.auth import CurrentUser
 from app.schemas.common import SuccessResponse
 
@@ -48,11 +49,23 @@ async def get_my_committee_status(
         any(m.email.lower() == email_lower for m in c.committee_members)
         for c in committees
     )
+    is_reassign_authority = any(
+        any(m.email.lower() == email_lower for m in c.reassign_authority)
+        for c in committees
+    )
+
+    l2_ideas = await Idea.find(Idea.status == IdeaStatus.UNDER_REVIEW_L2).to_list()
+    is_assigned_lead = any(
+        i.assigned_lead and i.assigned_lead.email.lower() == email_lower
+        for i in l2_ideas
+    )
 
     return SuccessResponse(data={
         "is_committee_lead": is_lead,
         "is_committee_member": is_member,
         "is_committee": is_lead or is_member,
+        "is_reassign_authority": is_reassign_authority,
+        "is_assigned_lead": is_assigned_lead,
     })
 
 

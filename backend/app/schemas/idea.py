@@ -8,6 +8,7 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 from app.models.idea import IdeaStatus
+from app.schemas.category import CommitteePersonIn, CommitteePersonOut
 
 
 class IdeaCreate(BaseModel):
@@ -47,6 +48,8 @@ class IdeaResponse(BaseModel):
     submitter_name: str
     submitter_email: str
     reviewer_comment: Optional[str]
+    assigned_lead: Optional[CommitteePersonOut] = None
+    assigned_members: list[CommitteePersonOut] = []
     l2_scores: Optional[dict[str, int]]
     l2_comment: Optional[str]
     l2_weighted_score: Optional[float]
@@ -55,6 +58,13 @@ class IdeaResponse(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class IdeaAssignRequest(BaseModel):
+    """Payload for a reassign-authority member assigning a lead and members to an idea."""
+
+    lead: CommitteePersonIn
+    members: list[CommitteePersonIn] = []
 
 
 class IdeaListItem(BaseModel):

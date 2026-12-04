@@ -15,19 +15,25 @@ class CategoryCommitteeRepository(BaseRepository[CategoryCommittee]):
     async def upsert(
         self,
         category_name: str,
-        committee_lead: CommitteePerson | None,
-        committee_members: list[CommitteePerson],
+        assignment_mode: str = "define_user",
+        committee_lead: CommitteePerson | None = None,
+        committee_members: list[CommitteePerson] | None = None,
+        reassign_authority: list[CommitteePerson] | None = None,
     ) -> CategoryCommittee:
         existing = await self.find_by_category_name(category_name)
         if existing:
+            existing.assignment_mode = assignment_mode
             existing.committee_lead = committee_lead
-            existing.committee_members = committee_members
+            existing.committee_members = committee_members or []
+            existing.reassign_authority = reassign_authority or []
             await existing.save()
             return existing
         doc = CategoryCommittee(
             category_name=category_name,
+            assignment_mode=assignment_mode,
             committee_lead=committee_lead,
-            committee_members=committee_members,
+            committee_members=committee_members or [],
+            reassign_authority=reassign_authority or [],
         )
         await doc.insert()
         return doc
