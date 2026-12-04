@@ -26,111 +26,221 @@ if TYPE_CHECKING:
 logger = structlog.get_logger(__name__)
 
 
-def _idea_submitted_html(
+def _manager_approval_html(
     manager_name: str,
     submitter_name: str,
-    submitter_email: str,
     submission_number: str,
     category: str,
     idea_title: str | None,
     problem: str,
     idea_description: str,
-    review_url: str,
+    approval_url: str,
 ) -> str:
-    title_row = (
-        f"<tr><td style='{_LABEL}'> Idea Title</td>"
-        f"<td style='{_VALUE}'>{_esc(idea_title)}</td></tr>"
-        if idea_title else ""
-    )
+    title_val = _esc(idea_title) if idea_title else "&#8212;"
     return f"""<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"/></head>
-<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:32px 0;">
-    <tr><td align="center">
-      <table width="600" cellpadding="0" cellspacing="0"
-             style="background:#ffffff;border-radius:8px;overflow:hidden;
-                    box-shadow:0 1px 4px rgba(0,0,0,.12);">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Idea Submitted for Your Approval</title>
+</head>
+<body style="margin:0;padding:0;background:#fbf3ec;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
 
-        <!-- Header -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+       style="background:#fbf3ec;padding:20px 0;">
+  <tr>
+    <td align="center" style="padding:0 16px;">
+
+      <!-- Brand -->
+      <p style="margin:0 0 10px;font-size:13px;font-weight:700;color:#b5480d;
+                text-align:center;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+        IdeaHub
+      </p>
+
+      <!-- Card -->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+             style="max-width:480px;border-radius:14px;">
+
+        <!-- a. HERO — top rounded corners on the TD -->
         <tr>
-          <td style="background:#FBF8F9;padding:24px 32px;border-top:4px solid #A97388;">
-            <span style="color:#76505F;font-size:20px;font-weight:700;
-                         letter-spacing:.5px;">&#128161; IdeaHub</span>
+          <td align="center" bgcolor="#b5480d"
+              style="background:#b5480d;padding:20px 24px 18px;text-align:center;
+                     border-radius:14px 14px 0 0;">
+
+            <!-- Badge -->
+            <table role="presentation" cellpadding="0" cellspacing="0" align="center"
+                   style="margin:0 auto 12px;">
+              <tr>
+                <td style="background:#ffffff;color:#7a3a0a;font-size:11px;font-weight:700;
+                           padding:3px 10px;border-radius:999px;white-space:nowrap;
+                           font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                  You&#8217;re the Manager
+                </td>
+              </tr>
+            </table>
+
+            <!-- Caption -->
+            <p style="margin:0 0 4px;font-size:12px;color:#ffd9bd;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              Your approval is needed
+            </p>
+
+            <!-- Submission number -->
+            <p style="margin:0;font-size:32px;font-weight:800;color:#ffffff;
+                      letter-spacing:-0.5px;line-height:1.1;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              {_esc(submission_number)}
+            </p>
+
           </td>
         </tr>
 
-        <!-- Body -->
-        <tr><td style="padding:32px;">
-          <p style="margin:0 0 8px;font-size:15px;color:#333;">
-            Hi <strong>{_esc(manager_name)}</strong>,
-          </p>
-          <p style="margin:0 0 24px;font-size:15px;color:#555;line-height:1.6;">
-            <strong>{_esc(submitter_name)}</strong>
-            ({_esc(submitter_email)}) has submitted a new idea that is
-            awaiting your review and approval.
-          </p>
-
-          <!-- Idea details table -->
-          <table width="100%" cellpadding="0" cellspacing="0"
-                 style="border:1px solid #e5e7eb;border-radius:6px;
-                        border-collapse:collapse;font-size:14px;">
-            <tr style="background:#f9fafb;">
-              <td colspan="2" style="padding:10px 16px;font-weight:700;
-                                     color:#111;border-bottom:1px solid #e5e7eb;">
-                Idea Details &nbsp;
-                <span style="font-weight:400;color:#6b7280;">
-                  {_esc(submission_number)}
-                </span>
-              </td>
-            </tr>
-            <tr>
-              <td style="{_LABEL}">Category</td>
-              <td style="{_VALUE}">{_esc(category)}</td>
-            </tr>
-            {title_row}
-            <tr>
-              <td style="{_LABEL}">Problem Statement</td>
-              <td style="{_VALUE}">{_esc(problem)}</td>
-            </tr>
-            <tr style="border-top:1px solid #e5e7eb;">
-              <td style="{_LABEL}">Proposed Solution</td>
-              <td style="{_VALUE}">{_esc(idea_description)}</td>
-            </tr>
-          </table>
-
-          <!-- CTA button -->
-          <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:32px;">
-            <tr><td align="center">
-              <a href="{review_url}"
-                 style="display:inline-block;padding:12px 32px;
-                        border:1px solid #7c5363;;color:#A97388;
-                        font-size:15px;font-weight:600;
-                        text-decoration:none;border-radius:6px;
-                        letter-spacing:.3px;">
-                Review &amp; Approve Idea &#8594;
-              </a>
-            </td></tr>
-          </table>
-
-          <p style="margin:24px 0 0;font-size:13px;color:#9ca3af;text-align:center;">
-            Or copy this link into your browser:<br/>
-            <a href="{review_url}" style="color:#6b7280;">{review_url}</a>
-          </p>
-        </td></tr>
-
-        <!-- Footer -->
+        <!-- b. PERFORATION -->
         <tr>
-          <td style="background:#FBF8F9;padding:16px 32px;
-                     border-top:1px solid #A97388;
-                     font-size:12px;color:#9ca3af;text-align:center;">
-            This is an automated message from IdeaHub. Please do not reply.
+          <td bgcolor="#ffffff"
+              style="background:#ffffff;height:0;border-top:2px dashed #f0d8c6;
+                     font-size:0;line-height:0;">&nbsp;</td>
+        </tr>
+
+        <!-- c. MESSAGE -->
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:18px 22px 4px;">
+            <p style="margin:0 0 6px;font-size:14px;font-weight:600;color:#26170d;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              Hello {_esc(manager_name)},
+            </p>
+            <p style="margin:0;font-size:13px;line-height:1.55;color:#5c4a3d;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              {_esc(submitter_name)} from your team submitted an idea. Please review it and approve or decline.
+            </p>
+          </td>
+        </tr>
+
+        <!-- d. DETAILS -->
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:14px 22px 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <!-- Title -->
+                <td width="50%" style="vertical-align:top;padding:0 10px 12px 0;">
+                  <p style="margin:0 0 3px;font-size:11px;color:#9a8777;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">Title</p>
+                  <p style="margin:0;font-size:13px;font-weight:600;color:#26170d;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                    {title_val}
+                  </p>
+                </td>
+                <!-- Category -->
+                <td width="50%" style="vertical-align:top;padding:0 0 12px 10px;">
+                  <p style="margin:0 0 3px;font-size:11px;color:#9a8777;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">Category</p>
+                  <table role="presentation" cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td style="background:#ffeadb;color:#8a3c08;font-size:11px;
+                                 font-weight:600;padding:2px 9px;border-radius:999px;
+                                 font-family:'Segoe UI',Helvetica,Arial,sans-serif;
+                                 white-space:nowrap;">
+                        {_esc(category)}
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <!-- Submitted by -->
+              <tr>
+                <td colspan="2" style="padding:0 0 2px;">
+                  <p style="margin:0 0 3px;font-size:11px;color:#9a8777;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">Submitted by</p>
+                  <p style="margin:0;font-size:13px;color:#26170d;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                    {_esc(submitter_name)}
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- e. CONTENT BLOCKS -->
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:10px 22px 0;">
+
+            <!-- Problem block -->
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                   style="margin-bottom:8px;">
+              <tr>
+                <td width="3" bgcolor="#b5480d"
+                    style="background:#b5480d;font-size:0;line-height:0;">&nbsp;</td>
+                <td style="background:#fff7f1;padding:9px 13px;">
+                  <p style="margin:0 0 3px;font-size:11px;color:#9a8777;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">The problem</p>
+                  <p style="margin:0;font-size:13px;line-height:1.5;color:#26170d;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                    {_esc(problem)}
+                  </p>
+                </td>
+              </tr>
+            </table>
+
+            <!-- Idea block -->
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <td width="3" bgcolor="#2f8f6b"
+                    style="background:#2f8f6b;font-size:0;line-height:0;">&nbsp;</td>
+                <td style="background:#f2faf6;padding:9px 13px;">
+                  <p style="margin:0 0 3px;font-size:11px;color:#9a8777;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">The idea</p>
+                  <p style="margin:0;font-size:13px;line-height:1.5;color:#26170d;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                    {_esc(idea_description)}
+                  </p>
+                </td>
+              </tr>
+            </table>
+
+          </td>
+        </tr>
+
+        <!-- f. CTA -->
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:18px 22px 6px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <td bgcolor="#26170d"
+                    style="background:#26170d;border-radius:8px;text-align:center;">
+                  <a href="{approval_url}"
+                     style="display:block;padding:12px 16px;color:#ffffff;
+                            font-size:14px;font-weight:700;text-decoration:none;
+                            font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                    Review and decide
+                  </a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:8px 0 0;text-align:center;font-size:12px;color:#9a8777;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              You can approve or decline from the Approvals tab.
+            </p>
+          </td>
+        </tr>
+
+        <!-- g. FOOTER — bottom rounded corners on the TD -->
+        <tr>
+          <td bgcolor="#ffffff"
+              style="background:#ffffff;padding:14px 22px 20px;text-align:center;
+                     border-radius:0 0 14px 14px;">
+            <p style="margin:0;font-size:11px;color:#a89a8c;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              This is an automated message from IdeaHub. Please don&#8217;t reply to this email.
+            </p>
           </td>
         </tr>
 
       </table>
-    </td></tr>
-  </table>
+    </td>
+  </tr>
+</table>
+
 </body>
 </html>"""
 
@@ -466,23 +576,22 @@ async def notify_manager_of_new_idea(
 
         review_url = f"{settings.FRONTEND_URL}/review?mode=manager"
 
-        html = _idea_submitted_html(
+        html = _manager_approval_html(
             manager_name=manager_name,
             submitter_name=submitter_name,
-            submitter_email=submitter_email,
             submission_number=submission_number,
             category=category,
             idea_title=idea_title,
             problem=problem,
             idea_description=idea_description,
-            review_url=review_url,
+            approval_url=review_url,
         )
 
         await graph_client.send_mail(
             sender=settings.GRAPH_MAIL_SENDER,
             to_email=manager_email,
             to_name=manager_name,
-            subject=f"New Idea Submitted for Your Review — {submission_number}",
+            subject=f"Action Required: Review an idea from your team — {submission_number}",
             html_body=html,
         )
 
