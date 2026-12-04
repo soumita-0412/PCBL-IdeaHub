@@ -1006,20 +1006,40 @@ def _idea_approved_html(
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
               <tr>
                 <td style="padding:0 2px 0 0;">
-                  <div style="background:#1b7a4c;height:4px;border-radius:3px;
-                               font-size:0;line-height:0;">&nbsp;</div>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td height="4" bgcolor="#1b7a4c"
+                          style="background:#1b7a4c;height:4px;border-radius:3px;
+                                 font-size:0;line-height:4px;">&nbsp;</td>
+                    </tr>
+                  </table>
                 </td>
                 <td style="padding:0 2px;">
-                  <div style="background:#1b7a4c;height:4px;border-radius:3px;
-                               font-size:0;line-height:0;">&nbsp;</div>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td height="4" bgcolor="#1b7a4c"
+                          style="background:#1b7a4c;height:4px;border-radius:3px;
+                                 font-size:0;line-height:4px;">&nbsp;</td>
+                    </tr>
+                  </table>
                 </td>
                 <td style="padding:0 2px;">
-                  <div style="background:#1b7a4c;height:4px;border-radius:3px;
-                               font-size:0;line-height:0;">&nbsp;</div>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td height="4" bgcolor="#1b7a4c"
+                          style="background:#1b7a4c;height:4px;border-radius:3px;
+                                 font-size:0;line-height:4px;">&nbsp;</td>
+                    </tr>
+                  </table>
                 </td>
                 <td style="padding:0 0 0 2px;">
-                  <div style="background:#1b7a4c;height:4px;border-radius:3px;
-                               font-size:0;line-height:0;">&nbsp;</div>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td height="4" bgcolor="#1b7a4c"
+                          style="background:#1b7a4c;height:4px;border-radius:3px;
+                                 font-size:0;line-height:4px;">&nbsp;</td>
+                    </tr>
+                  </table>
                 </td>
               </tr>
               <tr>
