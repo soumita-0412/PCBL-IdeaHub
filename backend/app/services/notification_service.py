@@ -896,3 +896,283 @@ async def notify_assigned_lead(
         logger.info("notification.sent", event="assigned_lead", submission_number=submission_number, to=lead_email)
     except Exception as exc:
         logger.warning("notification.failed", event="assigned_lead", submission_number=submission_number, to=lead_email, error=str(exc))
+
+
+def _idea_approved_html(
+    submitter_name: str,
+    submission_number: str,
+    category: str,
+    idea_title: str | None,
+    idea_url: str,
+    approvers: "list[dict]",
+) -> str:
+    title_val = _esc(idea_title) if idea_title else "&#8212;"
+    title_bold = f'<strong style="font-weight:600;color:#10241a;">“{_esc(idea_title)}”</strong>' if idea_title else ""
+
+    approver_rows = ""
+    for i, apv in enumerate(approvers):
+        border = "" if i == len(approvers) - 1 else "border-bottom:1px solid #dcebe2;"
+        approver_rows += f"""<tr>
+              <td style="padding:6px 0;{border}font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                <span style="font-size:12px;font-weight:600;color:#10241a;">{_esc(apv['name'])}</span>
+                <span style="font-size:12px;font-weight:400;color:#7d9186;"> &middot; {_esc(apv['role'])}</span>
+              </td>
+              <td style="padding:6px 0;{border}text-align:right;font-size:12px;font-weight:700;color:#1b7a4c;
+                         font-family:'Segoe UI',Helvetica,Arial,sans-serif;">&#10003;</td>
+            </tr>"""
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Idea Was Approved</title>
+</head>
+<body style="margin:0;padding:0;background:#eef7f1;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+       style="background:#eef7f1;padding:16px 0;">
+  <tr>
+    <td align="center" style="padding:0 16px;">
+
+      <!-- Brand -->
+      <p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#1b7a4c;
+                text-align:center;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+        IdeaHub
+      </p>
+
+      <!-- Card -->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+             style="max-width:480px;border-radius:14px;">
+
+        <!-- a. HERO -->
+        <tr>
+          <td align="center" bgcolor="#1b7a4c"
+              style="background:#1b7a4c;padding:16px 20px 14px;text-align:center;
+                     border-radius:14px 14px 0 0;">
+
+            <!-- Badge -->
+            <table role="presentation" cellpadding="0" cellspacing="0" align="center"
+                   style="margin:0 auto 8px;">
+              <tr>
+                <td style="background:#ffffff;color:#0f5132;font-size:11px;font-weight:700;
+                           padding:2px 8px;border-radius:999px;white-space:nowrap;
+                           font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                  Approved &#10003;
+                </td>
+              </tr>
+            </table>
+
+            <!-- Caption -->
+            <p style="margin:0 0 3px;font-size:11px;color:#c5ecd6;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              Your idea was approved
+            </p>
+
+            <!-- Submission number -->
+            <p style="margin:0;font-size:26px;font-weight:800;color:#ffffff;
+                      letter-spacing:-0.5px;line-height:1.1;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              {_esc(submission_number)}
+            </p>
+
+          </td>
+        </tr>
+
+        <!-- b. PERFORATION -->
+        <tr>
+          <td bgcolor="#ffffff"
+              style="background:#ffffff;height:0;border-top:2px dashed #cfe6d9;
+                     font-size:0;line-height:0;">&nbsp;</td>
+        </tr>
+
+        <!-- c. MESSAGE -->
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:14px 18px 4px;">
+            <p style="margin:0 0 4px;font-size:13px;font-weight:600;color:#10241a;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              Congratulations, {_esc(submitter_name)}!
+            </p>
+            <p style="margin:0;font-size:12px;line-height:1.55;color:#4a5f54;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              Everyone on the review team has approved your idea {title_bold}. Thank you for taking the time to share it.
+            </p>
+          </td>
+        </tr>
+
+        <!-- d. PROGRESS TRACKER -->
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:12px 18px 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="padding:0 2px 0 0;">
+                  <div style="background:#1b7a4c;height:4px;border-radius:3px;
+                               font-size:0;line-height:0;">&nbsp;</div>
+                </td>
+                <td style="padding:0 2px;">
+                  <div style="background:#1b7a4c;height:4px;border-radius:3px;
+                               font-size:0;line-height:0;">&nbsp;</div>
+                </td>
+                <td style="padding:0 2px;">
+                  <div style="background:#1b7a4c;height:4px;border-radius:3px;
+                               font-size:0;line-height:0;">&nbsp;</div>
+                </td>
+                <td style="padding:0 0 0 2px;">
+                  <div style="background:#1b7a4c;height:4px;border-radius:3px;
+                               font-size:0;line-height:0;">&nbsp;</div>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:4px 2px 0 0;text-align:center;font-size:10px;
+                           font-weight:700;color:#1b7a4c;
+                           font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                  Submitted
+                </td>
+                <td style="padding:4px 2px 0;text-align:center;font-size:10px;
+                           font-weight:700;color:#1b7a4c;
+                           font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                  Reviewer
+                </td>
+                <td style="padding:4px 2px 0;text-align:center;font-size:10px;
+                           font-weight:700;color:#1b7a4c;
+                           font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                  Approval
+                </td>
+                <td style="padding:4px 0 0 2px;text-align:center;font-size:10px;
+                           font-weight:700;color:#1b7a4c;
+                           font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                  Decision
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- e. APPROVED BY -->
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:12px 18px 0;">
+            <p style="margin:0 0 6px;font-size:11px;color:#7d9186;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">Approved by</p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                   style="border-left:3px solid #1b7a4c;background:#f3faf6;">
+              <tr>
+                <td style="padding:0 12px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                    {approver_rows}
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- f. DETAILS -->
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:10px 18px 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <!-- Title -->
+                <td width="50%" style="vertical-align:top;padding:0 8px 8px 0;">
+                  <p style="margin:0 0 3px;font-size:11px;color:#7d9186;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">Title</p>
+                  <p style="margin:0;font-size:12px;font-weight:600;color:#10241a;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                    {title_val}
+                  </p>
+                </td>
+                <!-- Category -->
+                <td width="50%" style="vertical-align:top;padding:0 0 8px 8px;">
+                  <p style="margin:0 0 3px;font-size:11px;color:#7d9186;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">Category</p>
+                  <table role="presentation" cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td style="background:#dff3e8;color:#12623c;font-size:11px;
+                                 font-weight:600;padding:2px 9px;border-radius:999px;
+                                 font-family:'Segoe UI',Helvetica,Arial,sans-serif;
+                                 white-space:nowrap;">
+                        {_esc(category)}
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- g. CTA -->
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:14px 18px 6px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <td bgcolor="#10241a"
+                    style="background:#10241a;border-radius:8px;text-align:center;">
+                  <a href="{idea_url}"
+                     style="display:block;padding:10px 14px;color:#ffffff;
+                            font-size:13px;font-weight:700;text-decoration:none;
+                            font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                    View my idea
+                  </a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:6px 0 0;text-align:center;font-size:11px;color:#7d9186;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              Full review details are under My Ideas.
+            </p>
+          </td>
+        </tr>
+
+        <!-- h. FOOTER -->
+        <tr>
+          <td bgcolor="#ffffff"
+              style="background:#ffffff;padding:12px 18px 16px;text-align:center;
+                     border-radius:0 0 14px 14px;">
+            <p style="margin:0;font-size:11px;color:#9bada2;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              This is an automated message from IdeaHub. Please don&#8217;t reply to this email.
+            </p>
+          </td>
+        </tr>
+
+      </table>
+    </td>
+  </tr>
+</table>
+
+</body>
+</html>"""
+
+
+async def notify_submitter_of_approval(
+    *,
+    submitter_email: str,
+    submitter_name: str,
+    submission_number: str,
+    category: str,
+    idea_title: str | None,
+    approvers: "list[dict]",
+) -> None:
+    if not settings.GRAPH_CLIENT_ID or not settings.GRAPH_MAIL_SENDER:
+        logger.debug("notification.skipped", reason="Graph credentials not configured")
+        return
+    idea_url = f"{settings.FRONTEND_URL}/my-ideas"
+    try:
+        html = _idea_approved_html(
+            submitter_name=submitter_name,
+            submission_number=submission_number,
+            category=category,
+            idea_title=idea_title,
+            idea_url=idea_url,
+            approvers=approvers,
+        )
+        await graph_client.send_mail(
+            sender=settings.GRAPH_MAIL_SENDER,
+            to_email=submitter_email,
+            to_name=submitter_name,
+            subject=f"Your idea has been approved — {submission_number}",
+            html_body=html,
+        )
+        logger.info("notification.sent", event="idea_approved", submission_number=submission_number, to=submitter_email)
+    except Exception as exc:
+        logger.warning("notification.failed", event="idea_approved", submission_number=submission_number, to=submitter_email, error=str(exc))
