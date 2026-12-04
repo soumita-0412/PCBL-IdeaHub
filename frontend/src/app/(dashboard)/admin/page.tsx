@@ -62,6 +62,7 @@ function toApiMatrix(matrix: MatrixOptionLocal[]) {
   return matrix.map(({ label, weight }) => ({ label, weight }));
 }
 
+
 // ── Scoring matrix editor ─────────────────────────────────────────────────────
 
 function MatrixEditor({
@@ -168,6 +169,7 @@ function EditCategoryRow({
   onDeleted: (id: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [panel, setPanel] = useState<"none" | "define" | "reassign">("none");
   const [name, setName] = useState(category.name);
   const [department, setDepartment] = useState(category.department);
   const [matrix, setMatrix] = useState<MatrixOptionLocal[]>(category.matrix);
@@ -229,6 +231,7 @@ function EditCategoryRow({
     setCommitteeLead(category.committee_lead ? [category.committee_lead] : []);
     setCommitteeMembers(category.committee_members);
     setError(null);
+    setPanel("none");
     setEditing(false);
   };
 
@@ -312,22 +315,58 @@ function EditCategoryRow({
         </p>
       )}
 
-      <div className={styles.committeeSection}>
-        <UserSearchPicker
-          label="Idea Category Committee Lead"
-          icon={<Crown size={13} />}
-          selected={committeeLead}
-          onChange={setCommitteeLead}
-          maxSelections={1}
-        />
-        <UserSearchPicker
-          label="Idea Category Committee Members"
-          icon={<Users size={13} />}
-          selected={committeeMembers}
-          onChange={setCommitteeMembers}
-          maxSelections={5}
-        />
+      {/* Committee action buttons */}
+      <div className={styles.committeeBtnRow}>
+        <button
+          type="button"
+          className={`${styles.committeeActionBtn} ${panel === "define" ? styles.committeeActionBtnActive : ""}`}
+          onClick={() => setPanel(panel === "define" ? "none" : "define")}
+        >
+          <Users size={13} /> Define User
+        </button>
+        <button
+          type="button"
+          className={`${styles.committeeActionBtn} ${panel === "reassign" ? styles.committeeActionBtnActive : ""}`}
+          onClick={() => setPanel(panel === "reassign" ? "none" : "reassign")}
+        >
+          <Crown size={13} /> Reassign
+        </button>
       </div>
+
+      {/* Define User — pickers pre-populated with existing committee */}
+      {panel === "define" && (
+        <div className={styles.committeePanel}>
+          <p className={styles.committeePanelTitle}><Users size={14} /> Define User</p>
+          <UserSearchPicker
+            label="Idea Category Committee Lead"
+            icon={<Crown size={13} />}
+            selected={committeeLead}
+            onChange={setCommitteeLead}
+            maxSelections={1}
+          />
+          <UserSearchPicker
+            label="Idea Category Committee Members"
+            icon={<Users size={13} />}
+            selected={committeeMembers}
+            onChange={setCommitteeMembers}
+            maxSelections={3}
+          />
+        </div>
+      )}
+
+      {/* Reassign — lead only, up to 3 */}
+      {panel === "reassign" && (
+        <div className={styles.committeePanel}>
+          <p className={styles.committeePanelTitle}><Crown size={14} /> Reassign Authority</p>
+          <UserSearchPicker
+            label="Idea Category Committee Lead"
+            icon={<Crown size={13} />}
+            selected={committeeLead}
+            onChange={setCommitteeLead}
+            maxSelections={3}
+          />
+        </div>
+      )}
 
       {error && <p className={styles.warning}>{error}</p>}
 
@@ -364,6 +403,7 @@ export default function AdminDashboardPage() {
   const [matrix, setMatrix] = useState<MatrixOptionLocal[]>([newOption()]);
   const [committeeLead, setCommitteeLead] = useState<CommitteePerson[]>([]);
   const [committeeMembers, setCommitteeMembers] = useState<CommitteePerson[]>([]);
+  const [addPanel, setAddPanel] = useState<"none" | "define" | "reassign">("none");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -410,6 +450,7 @@ export default function AdminDashboardPage() {
       setMatrix([newOption()]);
       setCommitteeLead([]);
       setCommitteeMembers([]);
+      setAddPanel("none");
       setSubmitted(true);
       setTimeout(() => setSubmitted(false), 3000);
       const data = await getCategories();
@@ -491,22 +532,58 @@ export default function AdminDashboardPage() {
               </p>
             )}
 
-            <div className={styles.committeeSection}>
-              <UserSearchPicker
-                label="Idea Category Committee Lead"
-                icon={<Crown size={13} />}
-                selected={committeeLead}
-                onChange={setCommitteeLead}
-                maxSelections={1}
-              />
-              <UserSearchPicker
-                label="Idea Category Committee Members"
-                icon={<Users size={13} />}
-                selected={committeeMembers}
-                onChange={setCommitteeMembers}
-                maxSelections={5}
-              />
+            {/* Committee action buttons */}
+            <div className={styles.committeeBtnRow}>
+              <button
+                type="button"
+                className={`${styles.committeeActionBtn} ${addPanel === "define" ? styles.committeeActionBtnActive : ""}`}
+                onClick={() => setAddPanel(addPanel === "define" ? "none" : "define")}
+              >
+                <Users size={13} /> Define User
+              </button>
+              <button
+                type="button"
+                className={`${styles.committeeActionBtn} ${addPanel === "reassign" ? styles.committeeActionBtnActive : ""}`}
+                onClick={() => setAddPanel(addPanel === "reassign" ? "none" : "reassign")}
+              >
+                <Crown size={13} /> Reassign
+              </button>
             </div>
+
+            {/* Define User — pickers pre-populated with existing committee */}
+            {addPanel === "define" && (
+              <div className={styles.committeePanel}>
+                <p className={styles.committeePanelTitle}><Users size={14} /> Define User</p>
+                <UserSearchPicker
+                  label="Idea Category Committee Lead"
+                  icon={<Crown size={13} />}
+                  selected={committeeLead}
+                  onChange={setCommitteeLead}
+                  maxSelections={1}
+                />
+                <UserSearchPicker
+                  label="Idea Category Committee Members"
+                  icon={<Users size={13} />}
+                  selected={committeeMembers}
+                  onChange={setCommitteeMembers}
+                  maxSelections={3}
+                />
+              </div>
+            )}
+
+            {/* Reassign — lead only, up to 3 */}
+            {addPanel === "reassign" && (
+              <div className={styles.committeePanel}>
+                <p className={styles.committeePanelTitle}><Crown size={14} /> Reassign Authority</p>
+                <UserSearchPicker
+                  label="Idea Category Committee Lead"
+                  icon={<Crown size={13} />}
+                  selected={committeeLead}
+                  onChange={setCommitteeLead}
+                  maxSelections={3}
+                />
+              </div>
+            )}
 
             {submitError && <p className={styles.warning}>{submitError}</p>}
 
