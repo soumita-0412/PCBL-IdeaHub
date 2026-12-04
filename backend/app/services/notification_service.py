@@ -151,123 +151,205 @@ def _esc(text: str | None) -> str:
     )
 
 
-def _manager_approved_html(
-    lead_name: str,
-    submitter_name: str,
-    submitter_email: str,
+def _committee_lead_html(
+    recipient_name: str,
     submission_number: str,
     category: str,
     idea_title: str | None,
     problem: str,
     idea_description: str,
-    manager_name: str,
-    reviewer_comment: str,
     review_url: str,
 ) -> str:
-    title_row = (
-        f"<tr><td style='{_LABEL}'>Idea Title</td>"
-        f"<td style='{_VALUE}'>{_esc(idea_title)}</td></tr>"
-        if idea_title else ""
-    )
-    comment_row = (
-        f"<tr><td style='{_LABEL}'>Manager's Comment</td>"
-        f"<td style='{_VALUE}'>{_esc(reviewer_comment)}</td></tr>"
-        if reviewer_comment else ""
-    )
+    title_val = _esc(idea_title) if idea_title else "&#8212;"
     return f"""<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"/></head>
-<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:32px 0;">
-    <tr><td align="center">
-      <table width="600" cellpadding="0" cellspacing="0"
-             style="background:#ffffff;border-radius:8px;overflow:hidden;
-                    box-shadow:0 1px 4px rgba(0,0,0,.12);">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Idea Assigned for Review</title>
+</head>
+<body style="margin:0;padding:0;background:#eef5f4;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
 
-        <!-- Header -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+       style="background:#eef5f4;padding:28px 0;">
+  <tr>
+    <td align="center" style="padding:0 16px;">
+
+      <!-- Brand -->
+      <p style="margin:0 0 14px;font-size:14px;font-weight:700;color:#0e6b6b;
+                text-align:center;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+        IdeaHub
+      </p>
+
+      <!-- Card -->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+             style="max-width:560px;border-radius:16px;">
+
+        <!-- a. HERO — top rounded corners on the TD -->
         <tr>
-          <td style="background:#FBF8F9;padding:24px 32px;border-top:4px solid #A97388;">
-            <span style="color:#76505F;font-size:20px;font-weight:700;
-                         letter-spacing:.5px;">&#128161; IdeaHub</span>
+          <td align="center" bgcolor="#0e6b6b"
+              style="background:#0e6b6b;padding:28px 30px 26px;text-align:center;
+                     border-radius:16px 16px 0 0;">
+
+            <!-- Badge -->
+            <table role="presentation" cellpadding="0" cellspacing="0" align="center"
+                   style="margin:0 auto 18px;">
+              <tr>
+                <td style="background:#ffffff;color:#0b4a4a;font-size:12px;font-weight:700;
+                           padding:4px 11px;border-radius:999px;white-space:nowrap;
+                           font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                  You&#8217;re the committee lead
+                </td>
+              </tr>
+            </table>
+
+            <!-- Caption -->
+            <p style="margin:0 0 6px;font-size:13px;color:#bfe6e3;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              Idea assigned to you
+            </p>
+
+            <!-- Submission number -->
+            <p style="margin:0;font-size:40px;font-weight:800;color:#ffffff;
+                      letter-spacing:-0.5px;line-height:1.1;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              {_esc(submission_number)}
+            </p>
+
           </td>
         </tr>
 
-        <!-- Body -->
-        <tr><td style="padding:32px;">
-          <p style="margin:0 0 8px;font-size:15px;color:#333;">
-            Hi <strong>{_esc(lead_name)}</strong>,
-          </p>
-          <p style="margin:0 0 24px;font-size:15px;color:#555;line-height:1.6;">
-            <strong>{_esc(manager_name)}</strong> has approved an idea submitted by
-            <strong>{_esc(submitter_name)}</strong> ({_esc(submitter_email)}).
-            It is now ready for committee review.
-          </p>
-
-          <!-- Idea details table -->
-          <table width="100%" cellpadding="0" cellspacing="0"
-                 style="border:1px solid #e5e7eb;border-radius:6px;
-                        border-collapse:collapse;font-size:14px;">
-            <tr style="background:#f9fafb;">
-              <td colspan="2" style="padding:10px 16px;font-weight:700;
-                                     color:#111;border-bottom:1px solid #e5e7eb;">
-                Idea Details &nbsp;
-                <span style="font-weight:400;color:#6b7280;">
-                  {_esc(submission_number)}
-                </span>
-              </td>
-            </tr>
-            <tr>
-              <td style="{_LABEL}">Category</td>
-              <td style="{_VALUE}">{_esc(category)}</td>
-            </tr>
-            {title_row}
-            <tr>
-              <td style="{_LABEL}">Problem Statement</td>
-              <td style="{_VALUE}">{_esc(problem)}</td>
-            </tr>
-            <tr style="border-top:1px solid #e5e7eb;">
-              <td style="{_LABEL}">Proposed Solution</td>
-              <td style="{_VALUE}">{_esc(idea_description)}</td>
-            </tr>
-            <tr style="border-top:1px solid #e5e7eb;">
-              <td style="{_LABEL}">Approved By</td>
-              <td style="{_VALUE}">{_esc(manager_name)}</td>
-            </tr>
-            {comment_row}
-          </table>
-
-          <!-- CTA button -->
-          <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:32px;">
-            <tr><td align="center">
-              <a href="{review_url}"
-                 style="display:inline-block;padding:12px 32px;
-                        border:1px solid #7c5363;color:#A97388;
-                        font-size:15px;font-weight:600;
-                        text-decoration:none;border-radius:6px;
-                        letter-spacing:.3px;">
-                Review Idea as Committee &#8594;
-              </a>
-            </td></tr>
-          </table>
-
-          <p style="margin:24px 0 0;font-size:13px;color:#9ca3af;text-align:center;">
-            Or copy this link into your browser:<br/>
-            <a href="{review_url}" style="color:#6b7280;">{review_url}</a>
-          </p>
-        </td></tr>
-
-        <!-- Footer -->
+        <!-- b. PERFORATION -->
         <tr>
-          <td style="background:#FBF8F9;padding:16px 32px;
-                     border-top:1px solid #A97388;
-                     font-size:12px;color:#9ca3af;text-align:center;">
-            This is an automated message from IdeaHub. Please do not reply.
+          <td bgcolor="#ffffff"
+              style="background:#ffffff;height:0;border-top:2px dashed #cfe3e1;
+                     font-size:0;line-height:0;">&nbsp;</td>
+        </tr>
+
+        <!-- c. MESSAGE -->
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:26px 30px 6px;">
+            <p style="margin:0 0 8px;font-size:16px;font-weight:600;color:#10201f;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              Hello {_esc(recipient_name)},
+            </p>
+            <p style="margin:0;font-size:15px;line-height:1.6;color:#44585a;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              You&#8217;ve been assigned as the committee lead to review the idea below.
+            </p>
+          </td>
+        </tr>
+
+        <!-- d. DETAILS -->
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:22px 30px 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <!-- Title -->
+                <td width="50%" style="vertical-align:top;padding:0 12px 16px 0;">
+                  <p style="margin:0 0 4px;font-size:12px;color:#7b8f90;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">Title</p>
+                  <p style="margin:0;font-size:16px;font-weight:600;color:#10201f;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                    {title_val}
+                  </p>
+                </td>
+                <!-- Category -->
+                <td width="50%" style="vertical-align:top;padding:0 0 16px 12px;">
+                  <p style="margin:0 0 4px;font-size:12px;color:#7b8f90;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">Category</p>
+                  <table role="presentation" cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td style="background:#dff3f1;color:#0b5555;font-size:13px;
+                                 font-weight:600;padding:3px 11px;border-radius:999px;
+                                 font-family:'Segoe UI',Helvetica,Arial,sans-serif;
+                                 white-space:nowrap;">
+                        {_esc(category)}
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- e. CONTENT BLOCKS -->
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:0 30px;">
+
+            <!-- Problem block -->
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                   style="margin-bottom:12px;">
+              <tr>
+                <td width="3" bgcolor="#0e6b6b"
+                    style="background:#0e6b6b;font-size:0;line-height:0;">&nbsp;</td>
+                <td style="background:#f3faf9;padding:12px 16px;">
+                  <p style="margin:0 0 4px;font-size:12px;color:#7b8f90;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">The problem</p>
+                  <p style="margin:0;font-size:15px;line-height:1.55;color:#10201f;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                    {_esc(problem)}
+                  </p>
+                </td>
+              </tr>
+            </table>
+
+            <!-- Idea block -->
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <td width="3" bgcolor="#f2a33a"
+                    style="background:#f2a33a;font-size:0;line-height:0;">&nbsp;</td>
+                <td style="background:#fff9ef;padding:12px 16px;">
+                  <p style="margin:0 0 4px;font-size:12px;color:#7b8f90;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">The idea</p>
+                  <p style="margin:0;font-size:15px;line-height:1.55;color:#10201f;
+                             font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                    {_esc(idea_description)}
+                  </p>
+                </td>
+              </tr>
+            </table>
+
+          </td>
+        </tr>
+
+        <!-- f. CTA -->
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff;padding:28px 30px 8px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <td bgcolor="#10201f"
+                    style="background:#10201f;border-radius:10px;text-align:center;">
+                  <a href="{review_url}"
+                     style="display:block;padding:15px 20px;color:#ffffff;
+                            font-size:16px;font-weight:700;text-decoration:none;
+                            font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+                    Review idea
+                  </a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- g. FOOTER — bottom rounded corners on the TD -->
+        <tr>
+          <td bgcolor="#ffffff"
+              style="background:#ffffff;padding:24px 30px 28px;text-align:center;
+                     border-radius:0 0 16px 16px;">
+            <p style="margin:0;font-size:12px;color:#8fa0a1;
+                      font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+              This is an automated message from IdeaHub. Please don&#8217;t reply to this email.
+            </p>
           </td>
         </tr>
 
       </table>
-    </td></tr>
-  </table>
+    </td>
+  </tr>
+</table>
+
 </body>
 </html>"""
 
@@ -314,17 +396,13 @@ async def notify_committee_lead_of_approval(
         lead = committee.committee_lead
         review_url = f"{settings.FRONTEND_URL}/review?mode=management"
 
-        html = _manager_approved_html(
-            lead_name=lead.name,
-            submitter_name=submitter_name,
-            submitter_email=submitter_email,
+        html = _committee_lead_html(
+            recipient_name=lead.name,
             submission_number=submission_number,
             category=category,
             idea_title=idea_title,
             problem=problem,
             idea_description=idea_description,
-            manager_name=manager_name,
-            reviewer_comment=reviewer_comment,
             review_url=review_url,
         )
 
@@ -332,7 +410,7 @@ async def notify_committee_lead_of_approval(
             sender=settings.GRAPH_MAIL_SENDER,
             to_email=lead.email,
             to_name=lead.name,
-            subject=f"Manager Approved an Idea for Committee Review — {submission_number}",
+            subject=f"You’ve been assigned as committee lead — {submission_number}",
             html_body=html,
         )
 
@@ -678,61 +756,6 @@ async def notify_reassign_authority_of_pending_idea(
             logger.warning("notification.failed", event="pending_assignment", submission_number=submission_number, to=member.email, error=str(exc))
 
 
-def _assigned_lead_html(
-    lead_name: str,
-    submission_number: str,
-    category: str,
-    idea_title: str | None,
-    problem: str,
-    idea_description: str,
-    review_url: str,
-) -> str:
-    title_row = (
-        f"<tr><td style='{_LABEL}'>Idea Title</td>"
-        f"<td style='{_VALUE}'>{_esc(idea_title)}</td></tr>"
-        if idea_title else ""
-    )
-    return f"""
-<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="UTF-8"><title>Idea Assigned for Review</title></head>
-<body style="margin:0;padding:0;background:#f3f7ff;font-family:Arial,Helvetica,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f3f7ff;padding:32px 0;">
-    <tr><td align="center">
-      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(15,42,107,0.10);">
-        <tr><td style="background:linear-gradient(90deg,#0c226b,#1c4b98);padding:28px 36px;">
-          <span style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-0.03em;">IdeaHub</span>
-          <span style="display:block;font-size:13px;color:rgba(255,255,255,0.72);margin-top:4px;">Idea Assigned to You</span>
-        </td></tr>
-        <tr><td style="padding:32px 36px 24px;">
-          <p style="font-size:16px;font-weight:700;color:#0f2a6b;margin:0 0 8px;">Hello {_esc(lead_name)},</p>
-          <p style="font-size:14px;color:#334155;margin:0 0 24px;">
-            You have been assigned as the committee lead to review the following idea.
-          </p>
-          <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid rgba(15,42,107,0.1);border-radius:8px;overflow:hidden;margin-bottom:24px;">
-            <tr style="background:#e6efff;">
-              <td colspan="2" style="padding:12px 16px;font-size:13px;font-weight:700;color:#0f2a6b;">Idea Details</td>
-            </tr>
-            <tr><td style="{_LABEL}">Submission #</td><td style="{_VALUE}">{_esc(submission_number)}</td></tr>
-            {title_row}
-            <tr><td style="{_LABEL}">Category</td><td style="{_VALUE}">{_esc(category)}</td></tr>
-            <tr><td style="{_LABEL}">Problem</td><td style="{_VALUE}">{_esc(problem)}</td></tr>
-            <tr><td style="{_LABEL}">Idea</td><td style="{_VALUE}">{_esc(idea_description)}</td></tr>
-          </table>
-          <a href="{review_url}" style="display:inline-block;padding:12px 28px;background:#0f2a6b;color:#ffffff;font-size:14px;font-weight:600;border-radius:8px;text-decoration:none;">
-            Review Idea
-          </a>
-        </td></tr>
-        <tr><td style="padding:16px 36px 24px;border-top:1px solid rgba(15,42,107,0.08);">
-          <p style="font-size:12px;color:#94a3b8;margin:0;">This is an automated message from IdeaHub. Do not reply to this email.</p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>"""
-
-
 async def notify_assigned_lead(
     *,
     lead_email: str,
@@ -745,8 +768,8 @@ async def notify_assigned_lead(
 ) -> None:
     review_url = f"{settings.FRONTEND_URL}/review?mode=management"
     try:
-        html = _assigned_lead_html(
-            lead_name=lead_name,
+        html = _committee_lead_html(
+            recipient_name=lead_name,
             submission_number=submission_number,
             category=category,
             idea_title=idea_title,
@@ -758,7 +781,7 @@ async def notify_assigned_lead(
             sender=settings.GRAPH_MAIL_SENDER,
             to_email=lead_email,
             to_name=lead_name,
-            subject=f"You have been assigned to review Idea — {submission_number}",
+            subject=f"You've been assigned as committee lead — {submission_number}",
             html_body=html,
         )
         logger.info("notification.sent", event="assigned_lead", submission_number=submission_number, to=lead_email)
