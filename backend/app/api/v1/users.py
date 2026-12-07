@@ -10,16 +10,20 @@ GET /api/v1/users/me/committee-status
 """
 
 import structlog
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.core.config import settings
 from app.dependencies.auth import get_current_user
-from app.dependencies.permissions import require_admin
+from app.dependencies.permissions import require_admin, require_super_admin
 from app.integrations.graph_client import graph_client
 from app.models.category_committee import CategoryCommittee
 from app.models.idea import Idea, IdeaStatus
+from app.repositories.employee_repository import EmployeeRepository
 from app.schemas.auth import CurrentUser
 from app.schemas.common import SuccessResponse
+from app.schemas.user_management import PrivilegedUserOut, RoleAssignRequest
+
+_employee_repo = EmployeeRepository()
 
 logger = structlog.get_logger(__name__)
 
@@ -67,6 +71,64 @@ async def get_my_committee_status(
         "is_reassign_authority": is_reassign_authority,
         "is_assigned_lead": is_assigned_lead,
     })
+
+
+@router.get(
+    "/privileged-roles",
+    response_model=SuccessResponse[list[PrivilegedUserOut]],
+    summary="List all users with manually assigned Admin or Super Admin roles",
+)
+async def get_privileged_roles(
+    _: CurrentUser = Depends(require_super_admin),
+) -> SuccessResponse[list[PrivilegedUserOut]]:
+    employees = await _employee_repo.find_all()
+    return SuccessResponse(data=[
+        PrivilegedUserOut(
+            user_id=e.employee_id,
+            name=e.name,
+            email=e.email,
+            role=e.role,
+        )
+        for e in employees
+    ])
+
+
+@router.put(
+    "/privileged-roles",
+    response_model=SuccessResponse[PrivilegedUserOut],
+    summary="Assign Admin or Super Admin role to a user",
+)
+async def assign_privileged_role(
+    body: RoleAssignRequest,
+    _: CurrentUser = Depends(require_super_admin),
+) -> SuccessResponse[PrivilegedUserOut]:
+    employee = await _employee_repo.create_or_update(
+        user_id=body.user_id,
+        name=body.name,
+        email=body.email,
+        role=body.role,
+    )
+    return SuccessResponse(data=PrivilegedUserOut(
+        user_id=employee.employee_id,
+        name=employee.name,
+        email=employee.email,
+        role=employee.role,
+    ))
+
+
+@router.delete(
+    "/privileged-roles/{email}",
+    response_model=SuccessResponse[str],
+    summary="Remove a user's manually assigned role",
+)
+async def remove_privileged_role(
+    email: str,
+    _: CurrentUser = Depends(require_super_admin),
+) -> SuccessResponse[str]:
+    deleted = await _employee_repo.delete_by_email(email)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="User not found in privileged roles")
+    return SuccessResponse(data="Role removed")
 
 
 @router.get(

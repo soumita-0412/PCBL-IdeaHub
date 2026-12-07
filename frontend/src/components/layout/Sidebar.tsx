@@ -17,6 +17,7 @@ import {
   ChevronRight,
   ChevronDown,
   Settings,
+  Shield,
   Users,
   Building2,
   Bell,
@@ -50,8 +51,9 @@ const NAV_ITEMS_TOP: NavItem[] = [
 ];
 
 const NAV_ITEMS_BOTTOM: NavItem[] = [
-  { label: "Idea Submission Dashboard",        href: "/dashboard",  icon: <BarChart2 size={16} /> },
-  { label: "Admin Dashboard",  href: "/admin",      icon: <Settings size={16} />,  minRole: Roles.ADMIN },
+  { label: "Idea Submission Dashboard", href: "/dashboard",         icon: <BarChart2 size={16} /> },
+  { label: "Admin Dashboard",           href: "/admin",             icon: <Settings size={16} />, minRole: Roles.ADMIN },
+  { label: "User Management",           href: "/user-management",   icon: <Shield size={16} />,   minRole: Roles.SUPER_ADMIN },
 ];
 
 
@@ -126,6 +128,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   };
 
   const userRole = userProfile?.role ?? "";
+  const isAdminOnly = userRole === Roles.ADMIN;
   const isManager = hasMinRole(userRole, Roles.L1_REVIEWER);
   const committeeStatus = useCommitteeStatus();
   // Super admin and idea-specific assigned leads get full access to management mode
@@ -137,7 +140,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   const reviewCounts = useReviewCounts({ isManager, isCommittee: canAccessManagement });
 
   // Sub-items each carry their own lock; collapsed icon is locked only if neither mode is accessible
-  const reviewCollapsedLocked = !isManager && !canAccessManagement;
+  const reviewCollapsedLocked = isAdminOnly || (!isManager && !canAccessManagement);
   const reviewCollapsedHref = isManager ? "/review?mode=manager" : "/review?mode=management";
   const reviewSubItems = [
     { label: "Review as Manager",    href: "/review?mode=manager",    icon: <Users size={13} />,     isLocked: !isManager,           count: reviewCounts.manager },
@@ -177,7 +180,8 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
         {NAV_ITEMS_TOP.map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
           const isPending = item.href === "/pending";
-          const isLocked = (!!item.minRole && !hasMinRole(userRole, item.minRole as Role))
+          const isLocked = isAdminOnly
+            || (!!item.minRole && !hasMinRole(userRole, item.minRole as Role))
             || (isPending && !isReassignAuthority);
           const badge = isPending && isReassignAuthority && pendingCount > 0 ? pendingCount : 0;
 
@@ -279,7 +283,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
         {NAV_ITEMS_BOTTOM.map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
           const isLocked = (!!item.minRole && !hasMinRole(userRole, item.minRole as Role))
-            || (item.href === "/dashboard" && !canAccessManagement);
+            || (item.href === "/dashboard" && (isAdminOnly || !canAccessManagement));
 
           return (
             <Link

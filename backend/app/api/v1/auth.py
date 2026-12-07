@@ -23,8 +23,11 @@ from app.core.role_resolver import resolve_role
 from app.core.user_store import user_store
 from app.dependencies.auth import get_current_user
 from app.integrations.graph_client import graph_client
+from app.repositories.employee_repository import EmployeeRepository
 from app.schemas.auth import CurrentUser, LoginRequest, TokenResponse
 from app.schemas.common import SuccessResponse
+
+_employee_repo = EmployeeRepository()
 
 logger = structlog.get_logger(__name__)
 
@@ -197,8 +200,11 @@ async def microsoft_callback(
     name: str = claims.get("name") or email
     user_id: str = claims.get("oid") or claims.get("sub") or email
 
-    # Resolve role: admin_roles.json → Graph directReports → EMPLOYEE
+    # Resolve role: DB override → admin_roles.json → Graph directReports → EMPLOYEE
     role = await resolve_role(email, user_id)
+    db_employee = await _employee_repo.find_by_email(email)
+    if db_employee:
+        role = db_employee.role
 
     # Fetch manager email from Graph (best-effort; empty on any failure)
     manager_email = ""
