@@ -15,7 +15,7 @@ import { getCategories, type CategoryResponse } from "@/services/categoryService
 import type { IdeaResponse, IdeaStatus } from "@/types/idea";
 import type { ManagerApprovalResponse } from "@/types/managerApproval";
 import { useAuthStore } from "@/stores/auth.store";
-import { hasMinRole, Roles } from "@/constants/roles";
+import { Roles } from "@/constants/roles";
 import { REVIEW_COUNTS_CHANGED } from "@/hooks/use-review-counts";
 import { useCommitteeStatus } from "@/hooks/use-committee-status";
 import styles from "./review.module.css";
@@ -677,9 +677,9 @@ export default function ReviewDashboardPage() {
   const urlMode = searchParams.get("mode") === "management" ? "management" : "manager";
 
   const userRole = userProfile?.role ?? "";
-  const isManager = hasMinRole(userRole, Roles.L1_REVIEWER);
   const isSuperAdmin = userRole === Roles.SUPER_ADMIN;
   const committeeStatus = useCommitteeStatus();
+  const isManager = committeeStatus.is_manager;
   // Super admin and assigned leads get full access to management mode
   const canAccessManagement = committeeStatus.is_committee || committeeStatus.is_assigned_lead || isSuperAdmin;
   // Committee leads AND idea-specific assigned leads can submit L2 decisions

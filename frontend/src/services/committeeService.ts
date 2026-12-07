@@ -11,6 +11,7 @@ export interface CommitteeStatus {
   is_committee: boolean;
   is_reassign_authority: boolean;
   is_assigned_lead: boolean;
+  is_manager: boolean;
 }
 
 export async function getMyCommitteeStatus(): Promise<CommitteeStatus> {

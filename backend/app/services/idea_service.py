@@ -172,7 +172,13 @@ async def review_idea(idea_id: str, payload: IdeaReviewUpdate, actor: CurrentUse
 
 
 async def get_pending_ideas(actor: CurrentUser) -> list[IdeaResponse]:
-    """Return ideas with pending_assignment status for categories where the actor has reassign authority."""
+    """Return ideas with pending_assignment status.
+
+    Super Admin sees all; others see only categories where they have reassign authority.
+    """
+    ideas = await _repo.find_by_status(IdeaStatus.PENDING_ASSIGNMENT)
+    if actor.role == Roles.SUPER_ADMIN:
+        return [_to_response(i) for i in ideas]
     committees = await CategoryCommittee.find().to_list()
     email_lower = actor.email.lower()
     authority_categories = {
@@ -180,9 +186,6 @@ async def get_pending_ideas(actor: CurrentUser) -> list[IdeaResponse]:
         for c in committees
         if any(m.email.lower() == email_lower for m in c.reassign_authority)
     }
-    if not authority_categories:
-        return []
-    ideas = await _repo.find_by_status(IdeaStatus.PENDING_ASSIGNMENT)
     return [_to_response(i) for i in ideas if i.category in authority_categories]
 
 
@@ -191,17 +194,18 @@ async def assign_idea(idea_id: str, payload: IdeaAssignRequest, actor: CurrentUs
     idea = await _repo.get_by_id(idea_id)
     if idea is None:
         return None
-    # Verify actor has reassign authority for this category
-    committee = await CategoryCommittee.find_one(
-        CategoryCommittee.category_name == idea.category
-    )
-    email_lower = actor.email.lower()
-    has_authority = committee and any(
-        m.email.lower() == email_lower for m in committee.reassign_authority
-    )
-    if not has_authority:
-        from app.core.exceptions import ForbiddenException
-        raise ForbiddenException("You do not have reassign authority for this category")
+    if actor.role != Roles.SUPER_ADMIN:
+        # Verify actor has reassign authority for this category
+        committee = await CategoryCommittee.find_one(
+            CategoryCommittee.category_name == idea.category
+        )
+        email_lower = actor.email.lower()
+        has_authority = committee and any(
+            m.email.lower() == email_lower for m in committee.reassign_authority
+        )
+        if not has_authority:
+            from app.core.exceptions import ForbiddenException
+            raise ForbiddenException("You do not have reassign authority for this category")
 
     idea.assigned_lead = CommitteePerson(**payload.lead.model_dump())
     idea.assigned_members = [CommitteePerson(**m.model_dump()) for m in payload.members]

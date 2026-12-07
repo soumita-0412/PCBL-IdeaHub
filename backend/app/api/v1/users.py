@@ -64,12 +64,16 @@ async def get_my_committee_status(
         for i in l2_ideas
     )
 
+    direct_reports = await graph_client.get_direct_reports(current_user.user_id)
+    is_manager = len(direct_reports) > 0
+
     return SuccessResponse(data={
         "is_committee_lead": is_lead,
         "is_committee_member": is_member,
         "is_committee": is_lead or is_member,
         "is_reassign_authority": is_reassign_authority,
         "is_assigned_lead": is_assigned_lead,
+        "is_manager": is_manager,
     })
 
 

@@ -129,18 +129,20 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
 
   const userRole = userProfile?.role ?? "";
   const isAdminOnly = userRole === Roles.ADMIN;
-  const isManager = hasMinRole(userRole, Roles.L1_REVIEWER);
   const committeeStatus = useCommitteeStatus();
+  const isManager = committeeStatus.is_manager;
   // Super admin and idea-specific assigned leads get full access to management mode
   const canAccessManagement = committeeStatus.is_committee || committeeStatus.is_assigned_lead || userRole === Roles.SUPER_ADMIN;
   const isReassignAuthority = committeeStatus.is_reassign_authority;
+  const isSuperAdmin = userRole === Roles.SUPER_ADMIN;
+  const canSeePending = isReassignAuthority || isSuperAdmin;
   const pendingCount = usePendingCount();
   const searchParams = useSearchParams();
   const isOnReview = pathname.startsWith("/review");
   const reviewCounts = useReviewCounts({ isManager, isCommittee: canAccessManagement });
 
   // Sub-items each carry their own lock; collapsed icon is locked only if neither mode is accessible
-  const reviewCollapsedLocked = isAdminOnly || (!isManager && !canAccessManagement);
+  const reviewCollapsedLocked = !isManager && !canAccessManagement;
   const reviewCollapsedHref = isManager ? "/review?mode=manager" : "/review?mode=management";
   const reviewSubItems = [
     { label: "Review as Manager",    href: "/review?mode=manager",    icon: <Users size={13} />,     isLocked: !isManager,           count: reviewCounts.manager },
@@ -180,10 +182,9 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
         {NAV_ITEMS_TOP.map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
           const isPending = item.href === "/pending";
-          const isLocked = isAdminOnly
-            || (!!item.minRole && !hasMinRole(userRole, item.minRole as Role))
-            || (isPending && !isReassignAuthority);
-          const badge = isPending && isReassignAuthority && pendingCount > 0 ? pendingCount : 0;
+          const isLocked = (!!item.minRole && !hasMinRole(userRole, item.minRole as Role))
+            || (isPending && !canSeePending);
+          const badge = isPending && canSeePending && pendingCount > 0 ? pendingCount : 0;
 
           return (
             <Link

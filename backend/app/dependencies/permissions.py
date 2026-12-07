@@ -85,7 +85,10 @@ async def require_committee_lead(
 async def require_reassign_authority(
     current_user: CurrentUser = Depends(get_current_user),
 ) -> CurrentUser:
-    """Pass if the user is in the reassign_authority list of any category."""
+    """Pass if the user is Super Admin or in the reassign_authority list of any category."""
+    if current_user.role == Roles.SUPER_ADMIN:
+        return current_user
+
     from app.models.category_committee import CategoryCommittee
 
     email_lower = current_user.email.lower()
