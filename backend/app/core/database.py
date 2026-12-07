@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.models.category import Category
 from app.models.category_committee import CategoryCommittee
 from app.models.category_criteria import CategoryCriteria
+from app.models.employee import Employee
 from app.models.group_review import GroupReview
 from app.models.idea import Idea
 from app.models.manager_approval import ManagerApproval
@@ -48,6 +49,7 @@ async def init_db() -> None:
             Category,
             CategoryCommittee,
             CategoryCriteria,
+            Employee,
             ManagerApproval,
             GroupReview,
         ],
