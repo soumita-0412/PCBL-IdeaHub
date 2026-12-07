@@ -234,25 +234,29 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
           </Link>
         ) : (
           <>
-            {/* Review parent — always clickable so locked sub-items are visible */}
             <button
               type="button"
-              onClick={() => setReviewExpanded((v) => !v)}
-              className={`${styles.navItem} ${styles.navToggle} ${isOnReview ? styles.navItemReviewActive : ""}`}
+              onClick={reviewCollapsedLocked ? undefined : () => setReviewExpanded((v) => !v)}
+              className={`${styles.navItem} ${styles.navToggle} ${isOnReview ? styles.navItemReviewActive : ""} ${reviewCollapsedLocked ? styles.navItemLocked : ""}`}
+              tabIndex={reviewCollapsedLocked ? -1 : undefined}
             >
               <span className={styles.navIcon}><ClipboardCheck size={16} /></span>
               <span className={styles.navLabel}>Review</span>
-              <>
-                {reviewCounts.total > 0 && (
-                  <BellBadge count={reviewCounts.total} size={13} />
-                )}
-                <span className={`${styles.navChevron} ${reviewExpanded ? styles.navChevronOpen : ""}`}>
-                  <ChevronDown size={13} />
-                </span>
-              </>
+              {reviewCollapsedLocked ? (
+                <span className={styles.navLock}><Lock size={12} /></span>
+              ) : (
+                <>
+                  {reviewCounts.total > 0 && (
+                    <BellBadge count={reviewCounts.total} size={13} />
+                  )}
+                  <span className={`${styles.navChevron} ${reviewExpanded ? styles.navChevronOpen : ""}`}>
+                    <ChevronDown size={13} />
+                  </span>
+                </>
+              )}
             </button>
 
-            {reviewExpanded && (
+            {reviewExpanded && !reviewCollapsedLocked && (
               <div className={styles.subNav}>
                 {reviewSubItems.map((sub) => {
                   const isManagementMode = searchParams.get("mode") === "management";
